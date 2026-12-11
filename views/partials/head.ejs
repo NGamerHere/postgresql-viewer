@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · <%= appName %></title>
+  <meta name="description" content="A modern web interface for PostgreSQL database management.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+  <script>
+    (function () {
+      try {
+        var theme = localStorage.getItem('ps.theme');
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        document.documentElement.dataset.theme = theme;
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body data-page="<%= page || '' %>" data-db="<%= typeof db !== 'undefined' && db ? db : '' %>" data-schema="<%= typeof schema !== 'undefined' && schema ? schema : '' %>" data-table="<%= typeof table !== 'undefined' && table ? table : '' %>">
+<div class="app-shell">

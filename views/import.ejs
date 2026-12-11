@@ -1,0 +1,66 @@
+<%- include('partials/chrome-start', { title: 'Import SQL' }) %>
+
+<% var isTable = scope === 'table'; %>
+
+<div class="page-head">
+  <div class="page-head-copy">
+    <span class="eyebrow"><%- icon('upload') %> Import</span>
+    <h1>Import SQL into <span class="mono"><%= db %></span></h1>
+    <p class="page-sub">Paste statements or upload a <span class="mono">.sql</span> file. Statements run against this database.</p>
+  </div>
+  <div class="page-actions">
+    <% if (isTable) { %>
+      <a href="<%= base %>/browse?schema=<%= enc(schema) %>" class="btn btn-ghost"><%- icon('arrow-left') %> Back to data</a>
+    <% } else { %>
+      <a href="/db/<%= enc(db) %>" class="btn btn-ghost"><%- icon('arrow-left') %> Back to database</a>
+    <% } %>
+  </div>
+</div>
+
+<% if (isTable) { %><%- include('partials/tabs') %><% } %>
+
+<form method="post" action="<%= isTable ? `${base}/import` : `/db/${enc(db)}/import` %>" enctype="multipart/form-data" class="import-layout">
+  <section class="card">
+    <div class="card-head"><div><h2>SQL script</h2><p>Everything below is sent to PostgreSQL as one script.</p></div></div>
+
+    <div class="import-area">
+      <label class="file-drop" data-file-drop>
+        <input type="file" name="file" accept=".sql,.txt,text/plain,application/sql" data-file-input>
+        <span class="file-icon"><%- icon('upload') %></span>
+        <span class="file-copy">
+          <strong data-file-label>Choose a .sql file</strong>
+          <span>or drag and drop it here · up to 10 MB</span>
+        </span>
+        <span class="btn btn-secondary btn-sm">Browse</span>
+      </label>
+
+      <div class="divider"><span>or paste SQL</span></div>
+
+      <textarea name="sql" rows="14" class="sql-textarea" spellcheck="false" placeholder="-- paste SQL here
+CREATE TABLE example (
+  id serial PRIMARY KEY,
+  name text NOT NULL
+);"></textarea>
+    </div>
+
+    <div class="form-actions">
+      <label class="check-inline"><input type="checkbox" name="transaction" checked> <span>Run in a transaction <span class="field-hint">rolls back on error</span></span></label>
+      <span class="spacer"></span>
+      <button type="submit" class="btn btn-primary"><%- icon('upload') %> Run import</button>
+    </div>
+  </section>
+
+  <aside class="card import-notes">
+    <div class="rail-head"><h2><%- icon('info') %> Before you import</h2></div>
+    <ul class="note-list">
+      <li><%- icon('shield') %><div><strong>Wrap in a transaction</strong><span>Recommended — a failing statement rolls the whole script back.</span></div></li>
+      <li><%- icon('alert') %><div><strong>Destructive statements run too</strong><span>DROP, TRUNCATE and DELETE are executed exactly as written.</span></div></li>
+      <li><%- icon('clock') %><div><strong>Long scripts</strong><span>Statements run with a 120 second per-query timeout.</span></div></li>
+    </ul>
+    <% if (isTable) { %>
+      <p class="summary-note">You are importing in the context of <span class="mono"><%= schema %>.<%= table %></span>, but the SQL can touch any table in <span class="mono"><%= db %></span>.</p>
+    <% } %>
+  </aside>
+</form>
+
+<%- include('partials/chrome-end') %>

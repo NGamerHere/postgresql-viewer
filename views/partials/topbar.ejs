@@ -1,0 +1,46 @@
+<header class="topbar">
+  <button type="button" class="icon-btn mobile-only" id="sidebar-open" aria-label="Open sidebar">
+    <%- icon('menu') %>
+  </button>
+
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a href="/server" class="crumb-icon" title="Server overview"><%- icon('server') %></a>
+    <% if (page === 'databases') { %>
+      <span class="crumb-sep">/</span>
+      <span class="crumb current">Databases</span>
+    <% } else if (page === 'sql' && db) { %>
+      <span class="crumb-sep">/</span>
+      <a href="/db/<%= enc(db) %>" class="crumb"><%= db %></a>
+      <span class="crumb-sep">/</span>
+      <span class="crumb current">SQL editor</span>
+    <% } else if (db) { %>
+      <span class="crumb-sep">/</span>
+      <a href="/db/<%= enc(db) %>" class="crumb"><%= db %></a>
+      <% if (schema && table) { %>
+        <span class="crumb-sep">/</span>
+        <span class="crumb muted"><%= schema %></span>
+        <span class="crumb-sep">/</span>
+        <span class="crumb current"><%= table %></span>
+      <% } else if (page === 'database') { %>
+        <span class="crumb-sep">/</span>
+        <span class="crumb current">Overview</span>
+      <% } %>
+    <% } else if (page === 'server') { %>
+      <span class="crumb-sep">/</span>
+      <span class="crumb current">Overview</span>
+    <% } %>
+  </nav>
+
+  <div class="topbar-actions">
+    <button type="button" class="search-trigger" data-command-open>
+      <%- icon('search') %>
+      <span>Search tables, pages…</span>
+      <kbd><span class="mac-key">⌘</span><span class="pc-key">Ctrl</span> K</kbd>
+    </button>
+    <% if (db) { %>
+      <a href="/db/<%= enc(db) %>/sql" class="btn btn-primary btn-sm new-query-btn">
+        <%- icon('terminal') %><span>New query</span>
+      </a>
+    <% } %>
+  </div>
+</header>

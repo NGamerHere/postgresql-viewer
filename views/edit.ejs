@@ -1,0 +1,87 @@
+<%- include('partials/chrome-start', { title: 'Edit row · ' + table }) %>
+
+<div class="page-head">
+  <div class="page-head-copy">
+    <span class="eyebrow"><%- icon('edit') %> Edit row</span>
+    <h1>Edit row in <span class="mono"><%= table %></span></h1>
+    <p class="page-sub">Changes are applied with a parameterised <span class="mono">UPDATE</span> against the row's primary key.</p>
+  </div>
+  <div class="page-actions">
+    <a href="<%= base %>/browse?schema=<%= enc(schema) %>" class="btn btn-ghost"><%- icon('arrow-left') %> Back to data</a>
+    <form method="post" action="<%= base %>/delete" data-confirm="Delete this row? This action cannot be undone." data-confirm-label="Delete row">
+      <input type="hidden" name="key" value="<%= rowKey %>">
+      <input type="hidden" name="returnTo" value="<%= returnTo || `${base}/browse?schema=${encodeURIComponent(schema)}` %>">
+      <button type="submit" class="btn btn-danger btn-sm"><%- icon('trash') %> Delete</button>
+    </form>
+  </div>
+</div>
+
+<%- include('partials/tabs') %>
+
+<form method="post" action="<%= base %>/update" class="card insert-card">
+  <input type="hidden" name="key" value="<%= rowKey %>">
+  <input type="hidden" name="returnTo" value="<%= returnTo %>">
+
+  <div class="insert-head">
+    <span></span>
+    <span>Column</span>
+    <span>Type</span>
+    <span>Value</span>
+    <span>NULL</span>
+  </div>
+
+  <div class="insert-rows">
+    <% details.columns.forEach(function (column, index) { %>
+      <% var generated = column.generated === 's'; %>
+      <% var isNull = row[column.name] === null || row[column.name] === undefined; %>
+      <% var kind = fieldKind(column); %>
+      <div class="insert-row <%= generated ? 'row-disabled' : '' %>">
+        <div class="include-toggle">
+          <% if (column.is_pk) { %><span class="badge badge-key" title="Primary key"><%- icon('key') %></span><% } %>
+        </div>
+
+        <div class="insert-col">
+          <div class="col-title">
+            <strong class="mono"><%= column.name %></strong>
+            <% if (column.not_null) { %><span class="badge badge-amber">required</span><% } %>
+            <% if (column.identity) { %><span class="badge badge-accent">identity</span><% } %>
+          </div>
+          <% if (column.comment) { %><span class="entity-comment"><%= column.comment %></span><% } %>
+        </div>
+
+        <div><span class="badge badge-mono"><%= column.type %></span></div>
+
+        <div class="insert-input">
+          <% if (generated) { %>
+            <input type="text" value="generated column" disabled>
+          <% } else if (kind === 'boolean') { %>
+            <select name="val_<%= index %>" <%= isNull ? 'disabled' : '' %> data-value>
+              <option value="true" <%= row[column.name] === true ? 'selected' : '' %>>true</option>
+              <option value="false" <%= row[column.name] === false ? 'selected' : '' %>>false</option>
+            </select>
+          <% } else if (kind === 'json') { %>
+            <textarea name="val_<%= index %>" rows="5" spellcheck="false" <%= isNull ? 'disabled' : '' %> data-value><%= formValue(row[column.name], column) %></textarea>
+          <% } else if (column.type === 'text' || column.type.includes('[]') || kind === 'json') { %>
+            <textarea name="val_<%= index %>" rows="3" spellcheck="false" <%= isNull ? 'disabled' : '' %> data-value><%= formValue(row[column.name], column) %></textarea>
+          <% } else { %>
+            <input type="text" name="val_<%= index %>" value="<%= formValue(row[column.name], column) %>" <%= kind === 'number' ? 'inputmode="decimal"' : '' %> <%= isNull ? 'disabled' : '' %> data-value>
+          <% } %>
+        </div>
+
+        <label class="check-inline null-toggle">
+          <input type="checkbox" name="null_<%= index %>" <%= isNull ? 'checked' : '' %> <%= generated || column.not_null ? 'disabled' : '' %> data-null>
+          <span>NULL</span>
+        </label>
+      </div>
+    <% }); %>
+  </div>
+
+  <div class="form-actions sticky-actions-bar">
+    <span class="form-hint"><%- icon('info') %> Primary key values are matched exactly; editing them updates the row.</span>
+    <span class="spacer"></span>
+    <a href="<%= base %>/browse?schema=<%= enc(schema) %>" class="btn btn-ghost">Cancel</a>
+    <button type="submit" class="btn btn-primary"><%- icon('save') %> Save changes</button>
+  </div>
+</form>
+
+<%- include('partials/chrome-end') %>

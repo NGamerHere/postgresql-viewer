@@ -1,0 +1,200 @@
+<%- include('partials/chrome-start', { title: table }) %>
+
+<div class="page-head">
+  <div class="page-head-copy">
+    <span class="eyebrow"><%- icon(kindIcon(details.relation.kind)) %> <%= kindLabel(details.relation.kind) %> · <%= schema %></span>
+    <h1 class="mono"><%= table %></h1>
+    <p class="page-sub">
+      <%= formatNumber(result.total) %> row<%= result.total === 1 ? '' : 's' %>
+      <span class="dot-sep">·</span>
+      <%= formatBytes(details.relation.size_bytes) %>
+      <% if (details.relation.comment) { %><span class="dot-sep">·</span> <%= details.relation.comment %><% } %>
+    </p>
+  </div>
+  <div class="page-actions">
+    <% if (details.relation.kind === 'r' || details.relation.kind === 'p') { %>
+      <a href="<%= base %>/insert?schema=<%= enc(schema) %>" class="btn btn-primary"><%- icon('plus') %> Insert row</a>
+    <% } %>
+    <a href="<%= base %>/export?schema=<%= enc(schema) %>" class="btn btn-secondary"><%- icon('download') %> Export</a>
+    <a href="<%= hrefFor({ page: result.page }) %>" class="btn btn-secondary btn-icon" title="Refresh"><%- icon('refresh') %></a>
+  </div>
+</div>
+
+<%- include('partials/tabs') %>
+
+<form method="get" action="<%= base %>/browse" class="browse-toolbar" data-browse-form>
+  <input type="hidden" name="schema" value="<%= schema %>">
+  <div class="search-field">
+    <%- icon('search') %>
+    <input type="search" name="search" value="<%= result.search %>" placeholder="Search all columns…" aria-label="Search rows">
+    <% if (result.search) { %><a class="search-clear" href="<%= hrefFor({ search: null, page: 1 }) %>" title="Clear search"><%- icon('x') %></a><% } %>
+  </div>
+
+  <details class="filter-panel" <%= result.filters.length ? 'open' : '' %>>
+    <summary class="btn btn-secondary btn-sm"><%- icon('filter') %> Filters <% if (result.filters.length) { %><span class="count-badge"><%= result.filters.length %></span><% } %></summary>
+    <div class="filter-body">
+      <div class="filter-rows" data-filter-rows>
+        <% filterRows.forEach(function (filter) { %>
+          <div class="filter-row" data-filter-row>
+            <select name="f_col" aria-label="Filter column">
+              <option value="">Column…</option>
+              <% result.columns.forEach(function (column) { %>
+                <option value="<%= column.name %>" <%= filter.column === column.name ? 'selected' : '' %>><%= column.name %></option>
+              <% }); %>
+            </select>
+            <select name="f_op" aria-label="Operator">
+              <% operators.forEach(function (operator) { %>
+                <option value="<%= operator.value %>" <%= filter.op === operator.value ? 'selected' : '' %>><%= operator.label %></option>
+              <% }); %>
+            </select>
+            <input type="text" name="f_val" value="<%= filter.value %>" placeholder="Value" aria-label="Filter value">
+            <button type="button" class="icon-btn tiny" data-filter-remove title="Remove filter"><%- icon('x') %></button>
+          </div>
+        <% }); %>
+      </div>
+      <div class="filter-actions">
+        <button type="button" class="btn btn-ghost btn-sm" data-filter-add><%- icon('plus') %> Add filter</button>
+        <span class="spacer"></span>
+        <% if (result.filters.length || result.search) { %>
+          <a href="<%= base %>/browse?schema=<%= enc(schema) %>" class="btn btn-ghost btn-sm">Reset</a>
+        <% } %>
+        <button type="submit" class="btn btn-primary btn-sm">Apply filters</button>
+      </div>
+    </div>
+  </details>
+
+  <span class="spacer"></span>
+
+  <label class="select-inline">
+    <span>Rows</span>
+    <select name="size" data-auto-submit aria-label="Rows per page">
+      <% [25, 50, 100, 250, 500].forEach(function (size) { %>
+        <option value="<%= size %>" <%= result.pageSize === size ? 'selected' : '' %>><%= size %></option>
+      <% }); %>
+    </select>
+  </label>
+  <noscript><button type="submit" class="btn btn-secondary btn-sm">Apply</button></noscript>
+</form>
+
+<div class="data-grid card">
+  <% if (!viewRows.length) { %>
+    <div class="empty-state">
+      <span class="empty-icon"><%- icon('search') %></span>
+      <h3>No rows found</h3>
+      <p><% if (result.search || result.filters.length) { %>Try adjusting your search or filters.<% } else { %>This table doesn't have any rows yet.<% } %></p>
+      <% if (result.search || result.filters.length) { %>
+        <a href="<%= base %>/browse?schema=<%= enc(schema) %>" class="btn btn-secondary btn-sm">Clear filters</a>
+      <% } else if (details.relation.kind === 'r' || details.relation.kind === 'p') { %>
+        <a href="<%= base %>/insert?schema=<%= enc(schema) %>" class="btn btn-primary btn-sm"><%- icon('plus') %> Insert the first row</a>
+      <% } %>
+    </div>
+  <% } else { %>
+    <div class="table-scroll">
+      <table class="data-table data-grid-table">
+        <thead>
+          <tr>
+            <th class="rownum-col">#</th>
+            <% result.columns.forEach(function (column) { %>
+              <% var isSorted = result.sort === column.name; %>
+              <th class="col-head">
+                <a href="<%= hrefFor({ sort: column.name, dir: isSorted && result.dir === 'asc' ? 'desc' : 'asc', page: 1 }) %>" class="sort-link <%= isSorted ? 'sorted' : '' %>" title="Sort by <%= column.name %>">
+                  <span class="col-name">
+                    <% if (column.is_pk) { %><%- icon('key', 'pk-icon') %><% } %>
+                    <%= column.name %>
+                  </span>
+                  <span class="col-type"><%= column.type %></span>
+                  <span class="sort-indicator"><%= isSorted ? (result.dir === 'asc' ? '↑' : '↓') : '↕' %></span>
+                </a>
+              </th>
+            <% }); %>
+            <th class="actions-col sticky-actions"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% viewRows.forEach(function (item, index) { %>
+            <tr>
+              <td class="rownum-col"><%= (result.page - 1) * result.pageSize + index + 1 %></td>
+              <% result.columns.forEach(function (column) { %>
+                <% var cell = displayCell(item.values[column.name]); %>
+                <% var type = column.type.toLowerCase(); %>
+                <% var cellClass = cell.isNull ? 'cell-null' : /^(json|jsonb)/.test(type) ? 'cell-json' : /^(bool)/.test(type) ? 'cell-bool' : /(int|numeric|decimal|real|double|serial)/.test(type) ? 'cell-num' : ''; %>
+                <td class="data-cell <%= cellClass %>">
+                  <% if (cell.isNull) { %>
+                    <span class="null-token">NULL</span>
+                  <% } else if (/^(bool)/.test(type)) { %>
+                    <span class="bool-token bool-<%= item.values[column.name] %>"><%= item.values[column.name] %></span>
+                  <% } else { %>
+                    <span class="cell-text" title="<%= cell.full %>"><%= cell.text %></span>
+                  <% } %>
+                </td>
+              <% }); %>
+              <td class="actions-col sticky-actions">
+                <div class="row-actions">
+                  <% if (item.key) { %>
+                    <a class="icon-btn tiny" title="Edit row" href="<%= base %>/edit?schema=<%= enc(schema) %>&key=<%= enc(item.key) %>&returnTo=<%= enc(currentUrl) %>"><%- icon('edit') %></a>
+                    <form method="post" action="<%= base %>/delete" data-confirm="Delete this row? This action cannot be undone." data-confirm-label="Delete row">
+                      <input type="hidden" name="key" value="<%= item.key %>">
+                      <input type="hidden" name="returnTo" value="<%= currentUrl %>">
+                      <button type="submit" class="icon-btn tiny danger" title="Delete row"><%- icon('trash') %></button>
+                    </form>
+                  <% } else { %>
+                    <span class="icon-btn tiny disabled" title="No primary key — row editing disabled"><%- icon('lock') %></span>
+                  <% } %>
+                </div>
+              </td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid-foot">
+      <span class="grid-count">
+        Showing <strong><%= (result.page - 1) * result.pageSize + 1 %></strong>–<strong><%= Math.min(result.page * result.pageSize, result.total) %></strong>
+        of <strong><%= formatNumber(result.total) %></strong>
+      </span>
+      <div class="pager">
+        <% if (result.page > 1) { %>
+          <a class="pager-btn" href="<%= hrefFor({ page: result.page - 1 }) %>" aria-label="Previous page"><%- icon('arrow-left') %></a>
+        <% } else { %>
+          <span class="pager-btn disabled"><%- icon('arrow-left') %></span>
+        <% } %>
+        <% var startPage = Math.max(1, Math.min(result.page - 2, result.pages - 4)); %>
+        <% for (var p = startPage; p <= Math.min(result.pages, startPage + 4); p += 1) { %>
+          <a class="pager-btn <%= p === result.page ? 'active' : '' %>" href="<%= hrefFor({ page: p }) %>"><%= p %></a>
+        <% } %>
+        <% if (result.page < result.pages) { %>
+          <a class="pager-btn" href="<%= hrefFor({ page: result.page + 1 }) %>" aria-label="Next page"><%- icon('arrow-right') %></a>
+        <% } else { %>
+          <span class="pager-btn disabled"><%- icon('arrow-right') %></span>
+        <% } %>
+      </div>
+    </div>
+  <% } %>
+</div>
+
+<template id="filter-row-template">
+  <div class="filter-row" data-filter-row>
+    <select name="f_col" aria-label="Filter column">
+      <option value="">Column…</option>
+      <% result.columns.forEach(function (column) { %>
+        <option value="<%= column.name %>"><%= column.name %></option>
+      <% }); %>
+    </select>
+    <select name="f_op" aria-label="Operator">
+      <% operators.forEach(function (operator) { %>
+        <option value="<%= operator.value %>"><%= operator.label %></option>
+      <% }); %>
+    </select>
+    <input type="text" name="f_val" placeholder="Value" aria-label="Filter value">
+    <button type="button" class="icon-btn tiny" data-filter-remove title="Remove filter"><%- icon('x') %></button>
+  </div>
+</template>
+
+<div class="table-hints">
+  <span><kbd>Click</kbd> column headers to sort.</span>
+  <span><kbd>NULL</kbd> values shown dimmed.</span>
+  <% if (!details.primaryKey.length) { %><span><%- icon('lock') %> No primary key — rows are identified by <code>ctid</code>.</span><% } %>
+</div>
+
+<%- include('partials/chrome-end') %>

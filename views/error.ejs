@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · <%= appName %></title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+  <script>
+    (function () {
+      try {
+        var theme = localStorage.getItem('ps.theme');
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        document.documentElement.dataset.theme = theme;
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body class="error-page">
+  <div class="error-glow" aria-hidden="true"></div>
+  <main class="error-card">
+    <div class="error-brand">
+      <span class="brand-logo">
+        <svg viewBox="0 0 32 32" fill="none">
+          <path d="M7 8.5C7 6.6 11 5 16 5s9 1.6 9 3.5v15c0 1.9-4 3.5-9 3.5s-9-1.6-9-3.5v-15Z" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M7 8.5C7 10.4 11 12 16 12s9-1.6 9-3.5M7 16c0 1.9 4 3.5 9 3.5s9-1.6 9-3.5" stroke="currentColor" stroke-width="1.8"/>
+        </svg>
+      </span>
+      <span class="brand-copy"><strong>Postgres</strong><span>Studio</span></span>
+    </div>
+
+    <span class="error-code"><%= status %></span>
+    <h1><%= title %></h1>
+    <p class="error-message"><%= message %></p>
+
+    <% if (detail) { %>
+      <div class="alert alert-error"><%- icon('alert') %><div><strong>PostgreSQL says</strong><span><%= detail %></span></div></div>
+    <% } %>
+
+    <% if (stack) { %>
+      <details class="error-stack">
+        <summary>Technical details</summary>
+        <pre><%= stack %></pre>
+      </details>
+    <% } %>
+
+    <div class="error-actions">
+      <button type="button" class="btn btn-secondary" onclick="history.back()"><%- icon('arrow-left') %> Go back</button>
+      <a href="<%= conn ? '/server' : '/connect' %>" class="btn btn-primary">
+        <%- icon(conn ? 'server' : 'database') %> <%= conn ? 'Server overview' : 'Connect to a server' %>
+      </a>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Connect · <%= appName %></title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+  <script>
+    (function () {
+      try {
+        var theme = localStorage.getItem('ps.theme');
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        document.documentElement.dataset.theme = theme;
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body class="auth-page" data-page="connect">
+  <div class="auth-shell">
+    <section class="auth-brand">
+      <a href="/connect" class="brand auth-logo">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <path d="M7 8.5C7 6.6 11 5 16 5s9 1.6 9 3.5v15c0 1.9-4 3.5-9 3.5s-9-1.6-9-3.5v-15Z" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M7 8.5C7 10.4 11 12 16 12s9-1.6 9-3.5M7 16c0 1.9 4 3.5 9 3.5s9-1.6 9-3.5" stroke="currentColor" stroke-width="1.8"/>
+            <circle cx="22.5" cy="20.5" r="1.6" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="brand-copy"><strong>Postgres</strong><span>Studio</span></span>
+      </a>
+
+      <div class="auth-hero">
+        <span class="eyebrow"><span class="pulse-dot"></span> PostgreSQL workbench</span>
+        <h1>Your database,<br><span class="gradient-text">beautifully in control.</span></h1>
+        <p>Browse and edit rows, explore schemas, run SQL and move data in and out — all from one fast, focused interface.</p>
+      </div>
+
+      <ul class="auth-features">
+        <li><%- icon('rows') %><div><strong>Data grid</strong><span>Sort, filter, paginate and edit rows inline.</span></div></li>
+        <li><%- icon('columns') %><div><strong>Schema explorer</strong><span>Columns, keys, indexes, triggers and relations.</span></div></li>
+        <li><%- icon('terminal') %><div><strong>SQL workbench</strong><span>Multi-statement queries with instant results.</span></div></li>
+        <li><%- icon('download') %><div><strong>Import &amp; export</strong><span>Portable SQL dumps and CSV in one click.</span></div></li>
+      </ul>
+
+      <div class="auth-foot">
+        <span><%= appName %> v<%= version %></span>
+        <span class="dot-sep">·</span>
+        <span>Built for PostgreSQL</span>
+      </div>
+    </section>
+
+    <section class="auth-panel">
+      <div class="auth-card">
+        <div class="auth-card-head">
+          <h2>Connect to server</h2>
+          <p>Enter the details for a PostgreSQL instance. Credentials stay in your session.</p>
+        </div>
+
+        <% if (error) { %>
+          <div class="alert alert-error">
+            <%- icon('alert') %>
+            <div><strong>Connection failed</strong><span><%= error %></span></div>
+          </div>
+        <% } %>
+
+        <form method="post" action="/connect" class="auth-form" autocomplete="off">
+          <input type="hidden" name="next" value="<%= next %>">
+          <div class="field-row">
+            <label class="field grow">
+              <span>Host</span>
+              <input type="text" name="host" value="<%= form.host %>" placeholder="localhost" required autocomplete="off">
+            </label>
+            <label class="field port-field">
+              <span>Port</span>
+              <input type="number" name="port" value="<%= form.port %>" placeholder="5432" min="1" max="65535" required>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Database</span>
+            <input type="text" name="database" value="<%= form.database %>" placeholder="postgres" required autocomplete="off">
+          </label>
+
+          <label class="field">
+            <span>Username</span>
+            <input type="text" name="user" value="<%= form.user %>" placeholder="postgres" required autocomplete="username">
+          </label>
+
+          <label class="field">
+            <span>Password</span>
+            <span class="password-wrap">
+              <input type="password" name="password" id="password-input" value="<%= form.password %>" placeholder="••••••••" autocomplete="current-password">
+              <button type="button" class="password-toggle" id="password-toggle" aria-label="Show password">
+                <%- icon('view') %>
+              </button>
+            </span>
+          </label>
+
+          <label class="switch">
+            <input type="checkbox" name="ssl" <%= form.ssl ? 'checked' : '' %>>
+            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+            <span class="switch-copy"><strong>Use SSL</strong><span>Encrypt the connection to the server.</span></span>
+          </label>
+
+          <button type="submit" class="btn btn-primary btn-lg auth-submit">
+            Connect <%- icon('arrow-right') %>
+          </button>
+        </form>
+
+        <p class="auth-note">
+          <% if (hasDefault) { %>
+            Prefilled from your environment. Tip: set <code>DATABASE_URL</code> or <code>PGHOST</code> / <code>PGUSER</code> in <code>.env</code> for instant access.
+          <% } else { %>
+            Tip: add a <code>.env</code> file with <code>DATABASE_URL</code> to connect automatically on startup.
+          <% } %>
+        </p>
+      </div>
+    </section>
+  </div>
+  <script>
+    document.getElementById('password-toggle')?.addEventListener('click', function () {
+      var input = document.getElementById('password-input');
+      var isPassword = input.type === 'password';
+      input.type = isPassword ? 'text' : 'password';
+      this.classList.toggle('active', isPassword);
+    });
+  </script>
+</body>
+</html>

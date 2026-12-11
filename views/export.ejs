@@ -1,0 +1,116 @@
+<%- include('partials/chrome-start', { title: 'Export' }) %>
+
+<% var isDatabase = scope === 'database'; %>
+<% var action = isDatabase ? `/db/${enc(db)}/export/download` : `${base}/export/download`; %>
+<% var subject = isDatabase ? db : `${schema}.${table}`; %>
+
+<div class="page-head">
+  <div class="page-head-copy">
+    <span class="eyebrow"><%- icon('download') %> Export</span>
+    <h1>Export <span class="mono"><%= subject %></span></h1>
+    <p class="page-sub">
+      <% if (isDatabase) { %>
+        Generate a portable SQL dump of the whole database<%= schema ? ` (schema ${schema})` : '' %>.
+      <% } else { %>
+        Download this <%= kindLabel(details.relation.kind) %> as SQL or CSV.
+      <% } %>
+    </p>
+  </div>
+  <div class="page-actions">
+    <% if (isDatabase) { %>
+      <a href="/db/<%= enc(db) %>" class="btn btn-ghost"><%- icon('arrow-left') %> Back to database</a>
+    <% } else { %>
+      <a href="<%= base %>/browse?schema=<%= enc(schema) %>" class="btn btn-ghost"><%- icon('arrow-left') %> Back to data</a>
+    <% } %>
+  </div>
+</div>
+
+<% if (!isDatabase) { %><%- include('partials/tabs') %><% } %>
+
+<form method="get" action="<%= action %>" class="export-layout" data-export-form>
+  <% if (!isDatabase) { %>
+    <input type="hidden" name="schema" value="<%= schema %>">
+  <% } %>
+
+  <section class="card export-card">
+    <div class="card-head"><div><h2>Format</h2><p>Choose how the data should be written.</p></div></div>
+    <div class="format-options">
+      <label class="format-option">
+        <input type="radio" name="format" value="sql" <%= format === 'sql' ? 'checked' : '' %>>
+        <span class="format-body">
+          <span class="format-icon accent"><%- icon('terminal') %></span>
+          <span><strong>SQL dump</strong><span>CREATE statements and INSERT rows, ready to re-import.</span></span>
+        </span>
+      </label>
+      <% if (!isDatabase) { %>
+        <label class="format-option">
+          <input type="radio" name="format" value="csv" <%= format === 'csv' ? 'checked' : '' %>>
+          <span class="format-body">
+            <span class="format-icon cyan"><%- icon('file') %></span>
+            <span><strong>CSV</strong><span>Comma-separated values with a header row, for spreadsheets.</span></span>
+          </span>
+        </label>
+      <% } %>
+    </div>
+
+    <% if (isDatabase) { %>
+      <div class="field export-field">
+        <span>Schema filter</span>
+        <select name="schema">
+          <option value="">All schemas</option>
+          <% schemas.forEach(function (item) { %>
+            <option value="<%= item.name %>" <%= schema === item.name ? 'selected' : '' %>><%= item.name %></option>
+          <% }); %>
+        </select>
+        <small>Leave on “All schemas” for a complete database dump.</small>
+      </div>
+    <% } %>
+
+    <div class="option-stack">
+      <label class="option-row" data-sql-only>
+        <input type="checkbox" name="structure" value="1" checked>
+        <span><strong>Include structure</strong><span>CREATE TABLE, constraints, indexes, triggers and sequences.</span></span>
+      </label>
+      <label class="option-row">
+        <input type="checkbox" name="data" value="1" checked>
+        <span><strong>Include data</strong><span>INSERT statements for every row<%= isDatabase ? '' : ` (${formatNumber(details.relation.est_rows)} estimated)` %>.</span></span>
+      </label>
+      <label class="option-row" data-csv-only hidden>
+        <span class="option-row-copy">
+          <strong>Row limit</strong>
+          <span>Optional — stop after this many rows. Leave blank for all rows.</span>
+        </span>
+        <input type="number" name="limit" min="1" placeholder="All rows" class="option-number">
+      </label>
+    </div>
+
+    <div class="form-actions">
+      <span class="form-hint"><%- icon('shield') %> The file is generated on the server and downloads directly.</span>
+      <span class="spacer"></span>
+      <button type="submit" class="btn btn-primary"><%- icon('download') %> Download export</button>
+    </div>
+  </section>
+
+  <aside class="card export-summary">
+    <div class="rail-head"><h2><%- icon('info') %> Summary</h2></div>
+    <dl class="summary-list">
+      <div><dt>Source</dt><dd class="mono"><%= subject %></dd></div>
+      <div><dt>Type</dt><dd><%= isDatabase ? 'Database dump' : kindLabel(details.relation.kind) %></dd></div>
+      <% if (!isDatabase) { %>
+        <div><dt>Rows</dt><dd><%= formatNumber(details.relation.est_rows) %> estimated</dd></div>
+        <div><dt>Columns</dt><dd><%= details.columns.length %></dd></div>
+        <div><dt>Size</dt><dd><%= formatBytes(details.relation.size_bytes) %></dd></div>
+      <% } else { %>
+        <div><dt>Tables</dt><dd><%= formatNumber(stats.tables) %></dd></div>
+        <div><dt>Views</dt><dd><%= formatNumber(stats.views) %></dd></div>
+        <div><dt>Size</dt><dd><%= stats.size_pretty || formatBytes(stats.size_bytes) %></dd></div>
+      <% } %>
+    </dl>
+    <p class="summary-note">
+      SQL dumps include identifiers in double quotes. Restore with
+      <code class="code-inline">psql -f file.sql</code>.
+    </p>
+  </aside>
+</form>
+
+<%- include('partials/chrome-end') %>

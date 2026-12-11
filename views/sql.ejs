@@ -1,0 +1,91 @@
+<%- include('partials/chrome-start', { title: 'SQL editor' }) %>
+
+<div class="page-head">
+  <div class="page-head-copy">
+    <span class="eyebrow"><%- icon('terminal') %> SQL workbench</span>
+    <h1>Query <span class="mono"><%= db %></span></h1>
+    <p class="page-sub">Run one or many statements. Select text to execute only the selection.</p>
+  </div>
+  <div class="page-actions">
+    <button type="button" class="btn btn-ghost" id="sql-reset"><%- icon('refresh') %> Reset</button>
+    <button type="button" class="btn btn-secondary" id="sql-explain"><%- icon('activity') %> Explain</button>
+    <button type="button" class="btn btn-primary" id="sql-run">
+      <%- icon('play') %> Run <kbd class="btn-kbd"><span class="mac-key">⌘</span><span class="pc-key">Ctrl</span> ↵</kbd>
+    </button>
+  </div>
+</div>
+
+<div class="sql-layout">
+  <div class="sql-main">
+    <section class="card editor-card">
+      <div class="editor-toolbar">
+        <span class="editor-title"><span class="dot-grid"><i></i><i></i><i></i></span> query.sql</span>
+        <span class="editor-conn"><span class="pulse-dot"></span><%= db %></span>
+      </div>
+      <div class="editor-shell">
+        <div class="line-numbers" id="line-numbers" aria-hidden="true">1</div>
+        <textarea id="sql-editor" spellcheck="false" wrap="off" placeholder="SELECT * FROM my_table LIMIT 100;" aria-label="SQL editor"><%= initialSql %></textarea>
+      </div>
+      <div class="editor-status">
+        <span id="editor-position">Ln 1, Col 1</span>
+        <span class="editor-selection" id="editor-selection"></span>
+        <span class="spacer"></span>
+        <span id="editor-hint">Tab inserts spaces · ⌘/Ctrl + Enter runs</span>
+      </div>
+    </section>
+
+    <section class="sql-results" id="sql-results">
+      <div class="card empty-state results-empty" id="sql-results-empty">
+        <span class="empty-icon"><%- icon('play') %></span>
+        <h3>Results appear here</h3>
+        <p>Write a query and press <kbd>⌘</kbd><kbd>↵</kbd> — or try one of the samples.</p>
+      </div>
+    </section>
+  </div>
+
+  <aside class="sql-rail">
+    <section class="card rail-card">
+      <div class="rail-head">
+        <h2><%- icon('clock') %> History</h2>
+        <button type="button" class="link-btn" id="history-clear">Clear</button>
+      </div>
+      <div class="history-list" id="sql-history">
+        <p class="rail-empty">Queries you run will show up here.</p>
+      </div>
+    </section>
+
+    <section class="card rail-card">
+      <div class="rail-head"><h2><%- icon('file') %> Samples</h2></div>
+      <div class="sample-list">
+        <button type="button" class="sample-btn" data-sample="tables">
+          <strong>List tables</strong>
+          <span>Every table in this database</span>
+        </button>
+        <button type="button" class="sample-btn" data-sample="sessions">
+          <strong>Active sessions</strong>
+          <span>What is running right now</span>
+        </button>
+        <button type="button" class="sample-btn" data-sample="sizes">
+          <strong>Table sizes</strong>
+          <span>Largest relations on disk</span>
+        </button>
+        <button type="button" class="sample-btn" data-sample="slow">
+          <strong>Longest queries</strong>
+          <span>Currently executing statements</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="card rail-card shortcuts-card">
+      <div class="rail-head"><h2><%- icon('command') %> Shortcuts</h2></div>
+      <dl class="shortcut-list">
+        <div><dt><kbd>⌘</kbd><kbd>↵</kbd></dt><dd>Run query</dd></div>
+        <div><dt><kbd>Tab</kbd></dt><dd>Insert spaces</dd></div>
+        <div><dt><kbd>⌘</kbd><kbd>A</kbd></dt><dd>Select all</dd></div>
+        <div><dt><kbd>⌘</kbd><kbd>K</kbd></dt><dd>Quick open</dd></div>
+      </dl>
+    </section>
+  </aside>
+</div>
+
+<%- include('partials/chrome-end') %>

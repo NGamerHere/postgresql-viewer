@@ -1,0 +1,282 @@
+<%- include('partials/chrome-start', { title: table }) %>
+
+<div class="page-head">
+  <div class="page-head-copy">
+    <span class="eyebrow"><%- icon(kindIcon(details.relation.kind)) %> <%= kindLabel(details.relation.kind) %> · <%= schema %></span>
+    <h1 class="mono"><%= table %></h1>
+    <p class="page-sub">
+      <%= details.columns.length %> column<%= details.columns.length === 1 ? '' : 's' %>
+      <span class="dot-sep">·</span>
+      <%= details.indexes.length %> index<%= details.indexes.length === 1 ? '' : 'es' %>
+      <span class="dot-sep">·</span>
+      <%= formatBytes(details.relation.size_bytes) %>
+      <span class="dot-sep">·</span>
+      owner <%= details.relation.owner %>
+    </p>
+  </div>
+  <div class="page-actions">
+    <% if (details.relation.kind === 'r' || details.relation.kind === 'p') { %>
+      <a href="<%= base %>/browse?schema=<%= enc(schema) %>" class="btn btn-secondary"><%- icon('rows') %> Browse data</a>
+      <a href="<%= base %>/insert?schema=<%= enc(schema) %>" class="btn btn-primary"><%- icon('plus') %> Insert row</a>
+    <% } %>
+  </div>
+</div>
+
+<%- include('partials/tabs') %>
+
+<% if (details.relation.kind === 'S' && sequence) { %>
+  <section class="card">
+    <div class="card-head"><div><h2>Sequence</h2><p>Configuration and current value.</p></div></div>
+    <dl class="fact-grid">
+      <div><dt>Last value</dt><dd class="mono"><%= sequence.last_value ?? '—' %></dd></div>
+      <div><dt>Start</dt><dd class="mono"><%= sequence.start_value %></dd></div>
+      <div><dt>Increment</dt><dd class="mono"><%= sequence.increment_by %></dd></div>
+      <div><dt>Min / Max</dt><dd class="mono"><%= sequence.min_value %> / <%= sequence.max_value %></dd></div>
+      <div><dt>Cache</dt><dd class="mono"><%= sequence.cache_size %></dd></div>
+      <div><dt>Cycle</dt><dd><span class="badge <%= sequence.cycle ? 'badge-green' : 'badge-muted' %>"><%= sequence.cycle ? 'yes' : 'no' %></span></dd></div>
+    </dl>
+  </section>
+<% } %>
+
+<% if (details.columns.length) { %>
+  <section class="card">
+    <div class="card-head">
+      <div><h2>Columns</h2><p>Field definitions for <span class="mono"><%= schema %>.<%= table %></span></p></div>
+      <span class="badge badge-soft"><%= details.columns.length %> columns</span>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table structure-table">
+        <thead>
+          <tr>
+            <th class="num">#</th>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Null</th>
+            <th>Default</th>
+            <th>Extra</th>
+            <th class="actions-col"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% details.columns.forEach(function (column) { %>
+            <tr>
+              <td class="num muted-cell"><%= column.attnum %></td>
+              <td>
+                <div class="col-title">
+                  <% if (column.is_pk) { %><span class="badge badge-key" title="Primary key"><%- icon('key') %> PK</span><% } %>
+                  <strong class="mono"><%= column.name %></strong>
+                  <% if (column.is_unique && !column.is_pk) { %><span class="badge badge-muted">unique</span><% } %>
+                </div>
+                <% if (column.comment) { %><span class="entity-comment"><%= column.comment %></span><% } %>
+              </td>
+              <td><span class="badge badge-mono"><%= column.type %></span></td>
+              <td>
+                <% if (column.not_null) { %><span class="badge badge-amber">NOT NULL</span><% } else { %><span class="badge badge-muted">NULL</span><% } %>
+              </td>
+              <td class="default-cell">
+                <% if (column.generated === 's') { %>
+                  <span class="badge badge-cyan">generated</span>
+                <% } else if (column.identity) { %>
+                  <span class="badge badge-accent">identity</span>
+                <% } else if (column.default_value) { %>
+                  <code class="code-inline" title="<%= column.default_value %>"><%= column.default_value %></code>
+                <% } else { %>
+                  <span class="muted-cell">—</span>
+                <% } %>
+              </td>
+              <td>
+                <% if (column.identity === 'a') { %><span class="badge badge-accent">always</span>
+                <% } else if (column.identity === 'd') { %><span class="badge badge-accent">by default</span>
+                <% } else if (column.generated === 's') { %><span class="badge badge-cyan">stored</span>
+                <% } else { %><span class="muted-cell">—</span><% } %>
+              </td>
+              <td class="actions-col">
+                <form method="post" action="<%= base %>/drop-column" data-confirm="Drop column &quot;<%= column.name %>&quot;? Its data will be lost." data-confirm-label="Drop column">
+                  <input type="hidden" name="column" value="<%= column.name %>">
+                  <button type="submit" class="icon-btn tiny danger" title="Drop column"><%- icon('trash') %></button>
+                </form>
+              </td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+<% } %>
+
+<div class="split-grid">
+  <section class="card">
+    <div class="card-head"><div><h2>Add column</h2><p>Extend this table with a new field.</p></div></div>
+    <form method="post" action="<%= base %>/add-column" class="form-stack">
+      <div class="field-row">
+        <label class="field grow"><span>Column name</span><input type="text" name="name" placeholder="new_column" required></label>
+        <label class="field"><span>Type</span><input type="text" name="type" list="pg-column-types" placeholder="text" required></label>
+      </div>
+      <div class="field-row">
+        <label class="field grow"><span>Default <span class="field-hint">SQL expression</span></span><input type="text" name="default" placeholder="now()"></label>
+        <label class="check-inline field-check"><input type="checkbox" name="notnull"> <span>NOT NULL</span></label>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-sm"><%- icon('plus') %> Add column</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><div><h2>Create index</h2><p>Speed up lookups on selected columns.</p></div></div>
+    <form method="post" action="<%= base %>/create-index" class="form-stack">
+      <div class="field-row">
+        <label class="field grow"><span>Index name <span class="field-hint">optional</span></span><input type="text" name="name" placeholder="<%= table %>_<%= details.columns[0] ? details.columns[0].name : 'col' %>_idx"></label>
+        <label class="field">
+          <span>Method</span>
+          <select name="method">
+            <option value="btree">btree</option>
+            <option value="hash">hash</option>
+            <option value="gin">gin</option>
+            <option value="gist">gist</option>
+            <option value="brin">brin</option>
+            <option value="spgist">spgist</option>
+          </select>
+        </label>
+      </div>
+      <div class="field">
+        <span>Columns</span>
+        <div class="checkbox-cloud">
+          <% details.columns.forEach(function (column) { %>
+            <label class="check-pill"><input type="checkbox" name="columns" value="<%= column.name %>"> <span class="mono"><%= column.name %></span></label>
+          <% }); %>
+        </div>
+      </div>
+      <div class="form-actions">
+        <label class="check-inline"><input type="checkbox" name="unique"> <span>UNIQUE index</span></label>
+        <span class="spacer"></span>
+        <button type="submit" class="btn btn-primary btn-sm"><%- icon('plus') %> Create index</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-head"><div><h2>Indexes</h2><p>Indexes and key definitions on this table.</p></div></div>
+  <% if (!details.indexes.length) { %>
+    <div class="empty-state compact"><p>No indexes defined.</p></div>
+  <% } else { %>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Name</th><th>Columns</th><th>Method</th><th>Definition</th><th class="actions-col"></th></tr></thead>
+        <tbody>
+          <% details.indexes.forEach(function (index) { %>
+            <tr>
+              <td>
+                <strong class="mono"><%= index.name %></strong>
+                <div class="badge-row">
+                  <% if (index.is_primary) { %><span class="badge badge-key"><%- icon('key') %> primary</span><% } %>
+                  <% if (index.is_unique && !index.is_primary) { %><span class="badge badge-accent">unique</span><% } %>
+                  <% if (index.constraint_name) { %><span class="badge badge-muted">constraint</span><% } %>
+                </div>
+              </td>
+              <td><%= index.columns.join(', ') || '—' %></td>
+              <td><span class="badge badge-mono"><%= index.method %></span></td>
+              <td class="query-cell mono"><details><summary>Show SQL</summary><pre class="code-block"><%= index.definition %></pre></details></td>
+              <td class="actions-col">
+                <% if (!index.constraint_name) { %>
+                  <form method="post" action="<%= base %>/drop-index" data-confirm="Drop index &quot;<%= index.name %>&quot;?" data-confirm-label="Drop index">
+                    <input type="hidden" name="index" value="<%= index.name %>">
+                    <button type="submit" class="icon-btn tiny danger" title="Drop index"><%- icon('trash') %></button>
+                  </form>
+                <% } %>
+              </td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+
+<div class="split-grid">
+  <section class="card">
+    <div class="card-head"><div><h2>Foreign keys</h2><p>Relationships to other tables.</p></div></div>
+    <% if (!details.foreignKeys.length) { %>
+      <div class="empty-state compact"><p>No foreign keys.</p></div>
+    <% } else { %>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Name</th><th>Relationship</th></tr></thead>
+          <tbody>
+            <% details.foreignKeys.forEach(function (fk) { %>
+              <tr>
+                <td><strong class="mono"><%= fk.name %></strong></td>
+                <td>
+                  <div class="fk-row">
+                    <span class="badge badge-mono"><%= (fk.columns || []).join(', ') %></span>
+                    <%- icon('arrow-right', 'fk-arrow') %>
+                    <a class="badge badge-soft mono" href="/db/<%= enc(db) %>/t/<%= enc(fk.ref_table) %>/structure?schema=<%= enc(fk.ref_schema) %>"><%= fk.ref_schema %>.<%= fk.ref_table %></a>
+                    <span class="badge badge-mono"><%= (fk.ref_columns || []).join(', ') %></span>
+                  </div>
+                  <span class="entity-comment mono"><%= fk.definition %></span>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><div><h2>Constraints</h2><p>Rules enforced by PostgreSQL.</p></div></div>
+    <% if (!details.constraints.length) { %>
+      <div class="empty-state compact"><p>No constraints.</p></div>
+    <% } else { %>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Name</th><th>Type</th><th>Definition</th></tr></thead>
+          <tbody>
+            <% details.constraints.forEach(function (constraint) { %>
+              <tr>
+                <td><strong class="mono"><%= constraint.name %></strong></td>
+                <td><span class="badge badge-mono"><%= ({ p: 'primary key', u: 'unique', c: 'check', x: 'exclusion', f: 'foreign key' })[constraint.type] || constraint.type %></span></td>
+                <td class="query-cell mono"><%= constraint.definition %></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </section>
+</div>
+
+<% if (details.triggers.length) { %>
+  <section class="card">
+    <div class="card-head"><div><h2>Triggers</h2><p>Automations attached to this table.</p></div></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Name</th><th>Enabled</th><th>Definition</th></tr></thead>
+        <tbody>
+          <% details.triggers.forEach(function (trigger) { %>
+            <tr>
+              <td><strong class="mono"><%= trigger.name %></strong></td>
+              <td><span class="badge <%= trigger.enabled === 'D' ? 'badge-muted' : 'badge-green' %>"><%= trigger.enabled === 'D' ? 'disabled' : 'enabled' %></span></td>
+              <td class="query-cell mono"><%= trigger.definition %></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+<% } %>
+
+<datalist id="pg-column-types">
+  <option value="bigint"></option><option value="bigserial"></option>
+  <option value="boolean"></option><option value="bytea"></option>
+  <option value="character varying(255)"></option><option value="date"></option>
+  <option value="double precision"></option><option value="integer"></option>
+  <option value="interval"></option><option value="json"></option><option value="jsonb"></option>
+  <option value="numeric(10,2)"></option><option value="real"></option>
+  <option value="serial"></option><option value="smallint"></option>
+  <option value="text"></option><option value="timestamptz"></option>
+  <option value="timestamp"></option><option value="uuid"></option>
+</datalist>
+
+<%- include('partials/chrome-end') %>

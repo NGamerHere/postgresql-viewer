@@ -1,0 +1,89 @@
+<%- include('partials/chrome-start', { title: 'Operations · ' + table }) %>
+
+<div class="page-head">
+  <div class="page-head-copy">
+    <span class="eyebrow"><%- icon('settings') %> Operations</span>
+    <h1>Manage <span class="mono"><%= table %></span></h1>
+    <p class="page-sub">Maintenance and destructive actions for this <%= kindLabel(details.relation.kind) %>.</p>
+  </div>
+  <div class="page-actions">
+    <a href="<%= base %>/structure?schema=<%= enc(schema) %>" class="btn btn-ghost"><%- icon('columns') %> Structure</a>
+  </div>
+</div>
+
+<%- include('partials/tabs') %>
+
+<div class="split-grid">
+  <section class="card">
+    <div class="card-head"><div><h2>Table details</h2><p>Metadata reported by the server.</p></div></div>
+    <dl class="fact-grid fact-grid-2">
+      <div><dt>Schema</dt><dd class="mono"><%= schema %></dd></div>
+      <div><dt>Owner</dt><dd class="mono"><%= details.relation.owner %></dd></div>
+      <div><dt>Kind</dt><dd><span class="badge badge-accent"><%= details.relation.label %></span></dd></div>
+      <div><dt>Estimated rows</dt><dd><%= formatNumber(details.relation.est_rows) %></dd></div>
+      <div><dt>Total size</dt><dd><%= formatBytes(details.relation.size_bytes) %></dd></div>
+      <div><dt>Index size</dt><dd><%= formatBytes(details.relation.index_bytes) %></dd></div>
+      <div><dt>Persistence</dt><dd><span class="badge badge-mono"><%= details.relation.persistence === 'u' ? 'unlogged' : details.relation.persistence === 't' ? 'temporary' : 'permanent' %></span></dd></div>
+      <div><dt>Row security</dt><dd><span class="badge <%= details.relation.row_security ? 'badge-green' : 'badge-muted' %>"><%= details.relation.row_security ? 'enabled' : 'off' %></span></dd></div>
+    </dl>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><div><h2>Rename table</h2><p>Move this relation to a new name.</p></div></div>
+    <form method="post" action="<%= base %>/rename" class="form-stack">
+      <label class="field">
+        <span>New table name</span>
+        <input type="text" name="newName" value="<%= table %>" required>
+      </label>
+      <div class="form-actions">
+        <span class="form-hint">References from other tables are updated automatically.</span>
+        <span class="spacer"></span>
+        <button type="submit" class="btn btn-primary btn-sm"><%- icon('edit') %> Rename</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-head"><div><h2>Maintenance</h2><p>Reclaim space and refresh planner statistics.</p></div></div>
+  <div class="danger-row">
+    <div>
+      <strong>VACUUM ANALYZE</strong>
+      <span>Reclaims dead tuple space and updates the query planner's statistics.</span>
+    </div>
+    <form method="post" action="<%= base %>/vacuum">
+      <button type="submit" class="btn btn-secondary btn-sm"><%- icon('activity') %> Run VACUUM</button>
+    </form>
+  </div>
+</section>
+
+<section class="card danger-zone">
+  <div class="card-head">
+    <div><h2>Danger zone</h2><p>These actions cannot be undone.</p></div>
+  </div>
+
+  <div class="danger-row">
+    <div>
+      <strong>Truncate table</strong>
+      <span>Delete every row but keep the table structure.</span>
+    </div>
+    <form method="post" action="<%= base %>/truncate" data-confirm="Truncate &quot;<%= schema %>.<%= table %>&quot;? All rows will be permanently deleted." data-confirm-label="Truncate table">
+      <label class="check-inline"><input type="checkbox" name="restart"> Restart identity</label>
+      <label class="check-inline"><input type="checkbox" name="cascade"> Cascade</label>
+      <button type="submit" class="btn btn-danger btn-sm"><%- icon('trash') %> Truncate</button>
+    </form>
+  </div>
+
+  <div class="danger-row">
+    <div>
+      <strong>Drop table</strong>
+      <span>Permanently remove <span class="mono"><%= schema %>.<%= table %></span> and all of its data.</span>
+    </div>
+    <form method="post" action="<%= base %>/drop" data-confirm="This permanently deletes &quot;<%= schema %>.<%= table %>&quot; and all of its data." data-confirm-label="Drop table" data-confirm-phrase="<%= table %>">
+      <label class="check-inline"><input type="checkbox" name="cascade"> Cascade</label>
+      <button type="submit" class="btn btn-danger btn-sm"><%- icon('trash') %> Drop table</button>
+    </form>
+  </div>
+</section>
+
+<%- include('partials/chrome-end') %>

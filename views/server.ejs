@@ -1,0 +1,192 @@
+<%- include('partials/chrome-start', { title: 'Server overview' }) %>
+
+<div class="page-head">
+  <div class="page-head-copy">
+    <span class="eyebrow"><span class="pulse-dot"></span> Connected</span>
+    <h1>Server overview</h1>
+    <p class="page-sub">
+      <%= conn.host %>:<%= conn.port %>
+      <span class="dot-sep">·</span>
+      PostgreSQL <%= info.server_version %>
+      <span class="dot-sep">·</span>
+      <%= info.server_addr || 'local' %>
+    </p>
+  </div>
+  <div class="page-actions">
+    <button type="button" class="btn btn-secondary" data-dialog-open="create-db-dialog">
+      <%- icon('plus') %> New database
+    </button>
+    <a href="/db/<%= enc(info.current_database || conn.database || 'postgres') %>/sql" class="btn btn-primary">
+      <%- icon('terminal') %> SQL editor
+    </a>
+  </div>
+</div>
+
+<div class="stat-grid">
+  <div class="stat-card">
+    <span class="stat-icon accent"><%- icon('server') %></span>
+    <span class="stat-label">Server version</span>
+    <strong class="stat-value"><%= info.server_version %></strong>
+    <span class="stat-foot">PostgreSQL</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon cyan"><%- icon('clock') %></span>
+    <span class="stat-label">Uptime</span>
+    <strong class="stat-value"><%= formatUptime(info.uptimeSeconds) %></strong>
+    <span class="stat-foot">since <%= new Date(info.start_time).toLocaleDateString() %></span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon green"><%- icon('database') %></span>
+    <span class="stat-label">Databases</span>
+    <strong class="stat-value"><%= databases.length %></strong>
+    <span class="stat-foot"><%= formatBytes(totalSize) %> on disk</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon amber"><%- icon('activity') %></span>
+    <span class="stat-label">Connections</span>
+    <strong class="stat-value"><%= info.connections %><span class="stat-value-dim">/<%= info.max_connections %></span></strong>
+    <span class="stat-foot"><%= info.active_connections %> active sessions</span>
+  </div>
+</div>
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h2>Databases</h2>
+      <p>All databases on this server.</p>
+    </div>
+    <a href="/databases" class="btn btn-ghost btn-sm">View all <%- icon('arrow-right') %></a>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Database</th>
+          <th>Owner</th>
+          <th>Encoding</th>
+          <th class="num">Size</th>
+          <th class="actions-col">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% databases.forEach(function (database) { %>
+          <tr>
+            <td>
+              <a class="entity-link" href="/db/<%= enc(database.name) %>">
+                <span class="entity-icon"><%- icon('database') %></span>
+                <span><strong><%= database.name %></strong>
+                  <% if (database.is_template) { %><span class="badge badge-muted">template</span><% } %>
+                </span>
+              </a>
+            </td>
+            <td class="muted-cell"><%= database.owner %></td>
+            <td><span class="badge badge-mono"><%= database.encoding %></span></td>
+            <td class="num"><%= formatBytes(database.size_bytes) %></td>
+            <td class="actions-col">
+              <div class="row-actions">
+                <a href="/db/<%= enc(database.name) %>" class="icon-btn tiny" title="Open database"><%- icon('arrow-right') %></a>
+                <% if (!database.is_template && database.name !== (conn.database || 'postgres')) { %>
+                  <form method="post" action="/databases/<%= enc(database.name) %>/drop" data-confirm="Drop database &quot;<%= database.name %>&quot;? All data will be permanently deleted." data-confirm-label="Drop database">
+                    <button type="submit" class="icon-btn tiny danger" title="Drop database"><%- icon('trash') %></button>
+                  </form>
+                <% } %>
+              </div>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h2>Server activity</h2>
+      <p>Recent backend processes on this server.</p>
+    </div>
+    <span class="badge badge-soft"><%- icon('activity') %> <%= activity.length %> sessions</span>
+  </div>
+  <% if (!activity.length) { %>
+    <div class="empty-state compact">
+      <p>No other sessions are connected.</p>
+    </div>
+  <% } else { %>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th class="num">PID</th>
+            <th>Database</th>
+            <th>User</th>
+            <th>State</th>
+            <th>Query</th>
+            <th class="num">Started</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% activity.forEach(function (session) { %>
+            <tr>
+              <td class="num mono"><%= session.pid %></td>
+              <td><%= session.database || '—' %></td>
+              <td class="muted-cell"><%= session.user %></td>
+              <td>
+                <% var state = session.state || 'unknown'; %>
+                <span class="badge <%= state === 'active' ? 'badge-green' : state === 'idle' ? 'badge-muted' : 'badge-amber' %>">
+                  <%= state %>
+                </span>
+              </td>
+              <td class="query-cell mono" title="<%= session.query %>"><%= session.query || '—' %></td>
+              <td class="num muted-cell"><%= session.query_start ? timeAgo(session.query_start) : '—' %></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+
+<section class="card server-facts">
+  <div class="card-head">
+    <div><h2>Server details</h2><p>Runtime configuration of this instance.</p></div>
+  </div>
+  <dl class="fact-grid">
+    <div><dt>Data directory</dt><dd class="mono"><%= info.data_directory || '—' %></dd></div>
+    <div><dt>Listen addresses</dt><dd class="mono"><%= info.listen_addresses || '—' %></dd></div>
+    <div><dt>Current database</dt><dd class="mono"><%= info.current_database %></dd></div>
+    <div><dt>Current user</dt><dd class="mono"><%= conn.user %></dd></div>
+  </dl>
+</section>
+
+<dialog class="dialog dialog-form" id="create-db-dialog">
+  <form method="post" action="/databases/create">
+    <div class="dialog-head">
+      <div class="dialog-icon accent"><%- icon('database') %></div>
+      <div><h2>Create database</h2><p>Add a new database to this server.</p></div>
+      <button type="button" class="icon-btn tiny" data-dialog-close><%- icon('x') %></button>
+    </div>
+    <div class="dialog-body">
+      <label class="field">
+        <span>Database name</span>
+        <input type="text" name="name" placeholder="my_database" required autofocus>
+      </label>
+      <div class="field-row">
+        <label class="field grow">
+          <span>Owner <span class="field-hint">optional</span></span>
+          <input type="text" name="owner" placeholder="postgres">
+        </label>
+        <label class="field">
+          <span>Encoding</span>
+          <input type="text" name="encoding" placeholder="UTF8" value="UTF8">
+        </label>
+      </div>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" data-dialog-close>Cancel</button>
+      <button type="submit" class="btn btn-primary"><%- icon('plus') %> Create database</button>
+    </div>
+  </form>
+</dialog>
+
+<%- include('partials/chrome-end') %>

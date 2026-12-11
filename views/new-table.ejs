@@ -1,0 +1,112 @@
+<%- include('partials/chrome-start', { title: 'New table' }) %>
+
+<div class="page-head">
+  <div class="page-head-copy">
+    <span class="eyebrow"><%- icon('plus') %> New table</span>
+    <h1>Create a table in <span class="mono"><%= db %></span></h1>
+    <p class="page-sub">Define columns, constraints and defaults. A live SQL preview is shown on the right.</p>
+  </div>
+  <div class="page-actions">
+    <a href="/db/<%= enc(db) %>" class="btn btn-ghost"><%- icon('arrow-left') %> Back to database</a>
+  </div>
+</div>
+
+<form method="post" action="/db/<%= enc(db) %>/create-table" class="new-table-layout" data-table-builder>
+  <input type="hidden" name="count" id="column-count" value="3">
+
+  <section class="card">
+    <div class="card-head"><div><h2>Table</h2><p>Name and schema for the new relation.</p></div></div>
+    <div class="field-row">
+      <label class="field">
+        <span>Schema</span>
+        <select name="schema">
+          <% schemas.forEach(function (item) { %>
+            <option value="<%= item.name %>" <%= schema === item.name ? 'selected' : '' %>><%= item.name %></option>
+          <% }); %>
+        </select>
+      </label>
+      <label class="field grow">
+        <span>Table name</span>
+        <input type="text" name="table" placeholder="customers" required autofocus data-table-name>
+      </label>
+    </div>
+
+    <div class="builder-head">
+      <div><h2>Columns</h2><p>At least one column is required.</p></div>
+      <button type="button" class="btn btn-secondary btn-sm" data-add-column><%- icon('plus') %> Add column</button>
+    </div>
+
+    <div class="column-builder-head">
+      <span>Column</span>
+      <span>Type</span>
+      <span>Length</span>
+      <span>Nullable</span>
+      <span>Key</span>
+      <span>Default</span>
+      <span></span>
+    </div>
+
+    <div class="column-builder" data-column-rows>
+      <% for (var i = 0; i < 3; i += 1) { %>
+        <div class="column-builder-row" data-column-row>
+          <input type="text" name="c_name_<%= i %>" placeholder="<%= i === 0 ? 'id' : 'column_' + (i + 1) %>" class="mono">
+          <input type="text" name="c_type_<%= i %>" list="pg-column-types" value="<%= i === 0 ? 'serial' : 'text' %>" class="mono">
+          <input type="text" name="c_len_<%= i %>" placeholder="—" inputmode="numeric">
+          <label class="check-inline builder-check"><input type="checkbox" name="c_notnull_<%= i %>"> <span>NOT NULL</span></label>
+          <label class="check-inline builder-check"><input type="checkbox" name="c_pk_<%= i %>" <%= i === 0 ? 'checked' : '' %>> <span>PK</span></label>
+          <input type="text" name="c_default_<%= i %>" placeholder="e.g. now()" class="mono">
+          <button type="button" class="icon-btn tiny" data-remove-column title="Remove column"><%- icon('x') %></button>
+        </div>
+      <% } %>
+    </div>
+
+    <div class="form-actions sticky-actions-bar">
+      <span class="form-hint"><%- icon('info') %> Primary key columns are automatically marked NOT NULL.</span>
+      <span class="spacer"></span>
+      <a href="/db/<%= enc(db) %>" class="btn btn-ghost">Cancel</a>
+      <button type="submit" class="btn btn-primary"><%- icon('plus') %> Create table</button>
+    </div>
+  </section>
+
+  <aside class="new-table-rail">
+    <section class="card">
+      <div class="rail-head"><h2><%- icon('terminal') %> SQL preview</h2></div>
+      <pre class="code-block sql-preview" id="table-sql-preview">CREATE TABLE …</pre>
+    </section>
+    <section class="card">
+      <div class="rail-head"><h2><%- icon('info') %> Tips</h2></div>
+      <ul class="note-list">
+        <li><%- icon('key') %><div><strong>Use <span class="mono">serial</span> for ids</strong><span>Auto-incrementing integer, great for primary keys.</span></div></li>
+        <li><%- icon('columns') %><div><strong>Length matters</strong><span>Only applied to types like <span class="mono">varchar</span> or <span class="mono">numeric</span>.</span></div></li>
+        <li><%- icon('shield') %><div><strong>Defaults are SQL</strong><span>Expressions like <span class="mono">now()</span> or <span class="mono">gen_random_uuid()</span> run on insert.</span></div></li>
+        <li><%- icon('table') %><div><strong>Composite keys</strong><span>Tick PK on multiple columns to build a composite key.</span></div></li>
+      </ul>
+    </section>
+  </aside>
+</form>
+
+<template id="column-row-template">
+  <div class="column-builder-row" data-column-row>
+    <input type="text" name="c_name___i__" placeholder="column_name" class="mono">
+    <input type="text" name="c_type___i__" list="pg-column-types" value="text" class="mono">
+    <input type="text" name="c_len___i__" placeholder="—" inputmode="numeric">
+    <label class="check-inline builder-check"><input type="checkbox" name="c_notnull___i__"> <span>NOT NULL</span></label>
+    <label class="check-inline builder-check"><input type="checkbox" name="c_pk___i__"> <span>PK</span></label>
+    <input type="text" name="c_default___i__" placeholder="e.g. now()" class="mono">
+    <button type="button" class="icon-btn tiny" data-remove-column title="Remove column"><%- icon('x') %></button>
+  </div>
+</template>
+
+<datalist id="pg-column-types">
+  <option value="bigint"></option><option value="bigserial"></option>
+  <option value="boolean"></option><option value="bytea"></option>
+  <option value="character varying"></option><option value="date"></option>
+  <option value="double precision"></option><option value="integer"></option>
+  <option value="interval"></option><option value="json"></option><option value="jsonb"></option>
+  <option value="numeric"></option><option value="real"></option>
+  <option value="serial"></option><option value="smallint"></option>
+  <option value="text"></option><option value="timestamptz"></option>
+  <option value="timestamp"></option><option value="uuid"></option>
+</datalist>
+
+<%- include('partials/chrome-end') %>

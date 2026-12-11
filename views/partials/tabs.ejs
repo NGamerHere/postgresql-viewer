@@ -1,0 +1,8 @@
+<nav class="tabs" aria-label="Table sections">
+  <% tabs.filter(function (tab) { return !tab.hidden; }).forEach(function (tab) { %>
+    <% var active = currentPath.replace(/\/$/, '').split('/').pop() === tab.key; %>
+    <a href="<%= tab.href %>" class="tab <%= active ? 'active' : '' %>">
+      <%- icon(tab.icon) %><span><%= tab.label %></span>
+    </a>
+  <% }); %>
+</nav>

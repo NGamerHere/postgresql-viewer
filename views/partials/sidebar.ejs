@@ -1,0 +1,85 @@
+<aside class="sidebar" id="sidebar" aria-label="Database explorer">
+  <div class="sidebar-head">
+    <a href="/server" class="brand">
+      <span class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none">
+          <path d="M7 8.5C7 6.6 11 5 16 5s9 1.6 9 3.5v15c0 1.9-4 3.5-9 3.5s-9-1.6-9-3.5v-15Z" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M7 8.5C7 10.4 11 12 16 12s9-1.6 9-3.5M7 16c0 1.9 4 3.5 9 3.5s9-1.6 9-3.5" stroke="currentColor" stroke-width="1.8"/>
+          <circle cx="22.5" cy="20.5" r="1.6" fill="currentColor"/>
+        </svg>
+      </span>
+      <span class="brand-copy">
+        <strong>Postgres</strong>
+        <span>Studio</span>
+      </span>
+    </a>
+    <button type="button" class="icon-btn mobile-only" data-sidebar-close aria-label="Close sidebar">
+      <%- icon('x') %>
+    </button>
+  </div>
+
+  <div class="conn-card">
+    <span class="pulse-dot" aria-hidden="true"></span>
+    <div class="conn-copy">
+      <strong><%= conn ? conn.user : 'Not connected' %></strong>
+      <span><%= conn ? `${conn.host}:${conn.port}` : 'Choose a server' %></span>
+    </div>
+    <% if (conn) { %>
+      <form method="post" action="/disconnect" data-confirm="Disconnect from this PostgreSQL server?">
+        <button type="submit" class="icon-btn subtle" title="Disconnect">
+          <%- icon('disconnect') %>
+        </button>
+      </form>
+    <% } %>
+  </div>
+
+  <nav class="side-nav">
+    <a href="/server" class="nav-item <%= page === 'server' ? 'active' : '' %>">
+      <%- icon('server') %><span>Server overview</span>
+    </a>
+    <a href="/databases" class="nav-item <%= page === 'databases' ? 'active' : '' %>">
+      <%- icon('database') %><span>Databases</span>
+    </a>
+    <% if (db) { %>
+      <a href="/db/<%= enc(db) %>/sql" class="nav-item <%= page === 'sql' ? 'active' : '' %>">
+        <%- icon('terminal') %><span>SQL editor</span>
+      </a>
+    <% } %>
+  </nav>
+
+  <div class="tree-section">
+    <div class="tree-head">
+      <span class="eyebrow"><%= db ? 'Database explorer' : 'Servers' %></span>
+      <button type="button" class="icon-btn tiny" id="tree-refresh" title="Refresh explorer">
+        <%- icon('refresh') %>
+      </button>
+    </div>
+    <label class="tree-filter">
+      <%- icon('search') %>
+      <input type="search" id="tree-filter" placeholder="Filter tables…" autocomplete="off" spellcheck="false">
+      <kbd>/</kbd>
+    </label>
+    <div
+      id="sidebar-tree"
+      class="sidebar-tree"
+      data-db="<%= db || '' %>"
+      data-schema="<%= schema || '' %>"
+      data-table="<%= table || '' %>"
+    >
+      <div class="tree-skeleton" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="sidebar-foot">
+    <div class="theme-switch" role="group" aria-label="Color theme">
+      <button type="button" data-theme-opt="light"><%- icon('sun') %><span>Light</span></button>
+      <button type="button" data-theme-opt="dark"><%- icon('moon') %><span>Dark</span></button>
+    </div>
+    <button type="button" class="command-hint" data-command-open>
+      <%- icon('command') %><span>Quick open</span><kbd>⌘K</kbd>
+    </button>
+  </div>
+</aside>
+<div class="sidebar-backdrop" data-sidebar-close aria-hidden="true"></div>

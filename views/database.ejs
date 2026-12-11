@@ -1,0 +1,179 @@
+<%- include('partials/chrome-start', { title: db }) %>
+
+<div class="page-head">
+  <div class="page-head-copy">
+    <span class="eyebrow"><%- icon('database') %> Database</span>
+    <h1 class="mono"><%= db %></h1>
+    <p class="page-sub">
+      <span class="badge badge-soft"><%= stats.owner %></span>
+      <span class="badge badge-mono"><%= stats.encoding %></span>
+      <span class="dot-sep">·</span>
+      <%= stats.size_pretty || formatBytes(stats.size_bytes) %>
+    </p>
+  </div>
+  <div class="page-actions">
+    <a href="/db/<%= enc(db) %>/sql" class="btn btn-secondary"><%- icon('terminal') %> SQL</a>
+    <a href="/db/<%= enc(db) %>/import" class="btn btn-secondary"><%- icon('upload') %> Import</a>
+    <a href="/db/<%= enc(db) %>/export" class="btn btn-secondary"><%- icon('download') %> Export</a>
+    <a href="/db/<%= enc(db) %>/new-table" class="btn btn-primary"><%- icon('plus') %> New table</a>
+  </div>
+</div>
+
+<div class="stat-grid stat-grid-4">
+  <div class="stat-card">
+    <span class="stat-icon accent"><%- icon('table') %></span>
+    <span class="stat-label">Tables</span>
+    <strong class="stat-value"><%= formatNumber(stats.tables) %></strong>
+    <span class="stat-foot">base &amp; partitioned tables</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon cyan"><%- icon('view') %></span>
+    <span class="stat-label">Views</span>
+    <strong class="stat-value"><%= formatNumber(stats.views) %></strong>
+    <span class="stat-foot">views &amp; materialized views</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon green"><%- icon('sequence') %></span>
+    <span class="stat-label">Sequences</span>
+    <strong class="stat-value"><%= formatNumber(stats.sequences) %></strong>
+    <span class="stat-foot"><%= formatNumber(stats.functions) %> functions</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon amber"><%- icon('folder') %></span>
+    <span class="stat-label">Schemas</span>
+    <strong class="stat-value"><%= formatNumber(stats.schemas) %></strong>
+    <span class="stat-foot"><%= formatBytes(stats.size_bytes) %> on disk</span>
+  </div>
+</div>
+
+<div class="section-head">
+  <div>
+    <h2>Schemas</h2>
+    <p>Browse everything inside this database.</p>
+  </div>
+  <button type="button" class="btn btn-ghost btn-sm" data-dialog-open="create-schema-dialog">
+    <%- icon('plus') %> New schema
+  </button>
+</div>
+
+<% if (!groups.length) { %>
+  <div class="empty-state card">
+    <span class="empty-icon"><%- icon('database') %></span>
+    <h3>This database is empty</h3>
+    <p>Create your first table or run a SQL script to get started.</p>
+    <div class="empty-actions">
+      <a href="/db/<%= enc(db) %>/new-table" class="btn btn-primary"><%- icon('plus') %> New table</a>
+      <a href="/db/<%= enc(db) %>/sql" class="btn btn-secondary"><%- icon('terminal') %> Open SQL editor</a>
+    </div>
+  </div>
+<% } %>
+
+<% groups.forEach(function (group) { %>
+  <% var items = group.tables.concat(group.views, group.sequences); %>
+  <section class="card schema-card">
+    <div class="card-head">
+      <div class="schema-title">
+        <span class="entity-icon"><%- icon('folder') %></span>
+        <div>
+          <h2 class="mono"><%= group.name %></h2>
+          <p><%= items.length %> relation<%= items.length === 1 ? '' : 's' %> · <%= formatBytes(group.size) %><%= group.owner ? ` · owner ${group.owner}` : '' %></p>
+        </div>
+      </div>
+      <div class="row-actions">
+        <a href="/db/<%= enc(db) %>/new-table?schema=<%= enc(group.name) %>" class="btn btn-ghost btn-xs">
+          <%- icon('plus') %> Table
+        </a>
+        <% if (group.name !== 'public') { %>
+          <form method="post" action="/db/<%= enc(db) %>/drop-schema" data-confirm="Drop schema &quot;<%= group.name %>&quot;? The schema must be empty." data-confirm-label="Drop schema">
+            <input type="hidden" name="name" value="<%= group.name %>">
+            <button type="submit" class="icon-btn tiny danger" title="Drop schema"><%- icon('trash') %></button>
+          </form>
+        <% } %>
+      </div>
+    </div>
+
+    <% if (!items.length) { %>
+      <div class="empty-state compact">
+        <p>No relations in this schema yet.</p>
+        <a href="/db/<%= enc(db) %>/new-table?schema=<%= enc(group.name) %>" class="btn btn-ghost btn-xs"><%- icon('plus') %> Create a table</a>
+      </div>
+    <% } else { %>
+      <div class="table-wrap">
+        <table class="data-table relation-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Type</th>
+              <th class="num">Est. rows</th>
+              <th class="num">Size</th>
+              <th class="actions-col"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% items.forEach(function (relation) { %>
+              <% var openTab = relation.kind === 'S' ? 'structure' : 'browse'; %>
+              <tr>
+                <td>
+                  <a class="entity-link" href="/db/<%= enc(db) %>/t/<%= enc(relation.name) %>/<%= openTab %>?schema=<%= enc(group.name) %>">
+                    <span class="entity-icon kind-<%= relation.kind %>"><%- icon(kindIcon(relation.kind)) %></span>
+                    <strong class="mono"><%= relation.name %></strong>
+                    <% if (relation.comment) { %><span class="entity-comment"><%= relation.comment %></span><% } %>
+                  </a>
+                </td>
+                <td><span class="badge badge-<%= relation.kind === 'r' || relation.kind === 'p' ? 'accent' : relation.kind === 'S' ? 'muted' : 'cyan' %>"><%= relation.label %></span></td>
+                <td class="num"><%= relation.kind === 'S' ? '—' : formatNumber(relation.est_rows) %></td>
+                <td class="num"><%= formatBytes(relation.size_bytes) %></td>
+                <td class="actions-col">
+                  <div class="row-actions">
+                    <a href="/db/<%= enc(db) %>/t/<%= enc(relation.name) %>/<%= openTab %>?schema=<%= enc(group.name) %>" class="icon-btn tiny" title="Open"><%- icon('arrow-right') %></a>
+                  </div>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </section>
+<% }); %>
+
+<section class="card danger-zone">
+  <div class="card-head">
+    <div>
+      <h2>Danger zone</h2>
+      <p>Irreversible actions affecting this entire database.</p>
+    </div>
+  </div>
+  <div class="danger-row">
+    <div>
+      <strong>Drop database</strong>
+      <span>Permanently delete <span class="mono"><%= db %></span> and everything inside it.</span>
+    </div>
+    <form method="post" action="/databases/<%= enc(db) %>/drop" data-confirm="This permanently deletes the database &quot;<%= db %>&quot; and all of its data." data-confirm-label="Drop database" data-confirm-phrase="<%= db %>">
+      <label class="check-inline"><input type="checkbox" name="force"> Force (terminate connections)</label>
+      <button type="submit" class="btn btn-danger btn-sm"><%- icon('trash') %> Drop database</button>
+    </form>
+  </div>
+</section>
+
+<dialog class="dialog dialog-form" id="create-schema-dialog">
+  <form method="post" action="/db/<%= enc(db) %>/create-schema">
+    <div class="dialog-head">
+      <div class="dialog-icon accent"><%- icon('folder') %></div>
+      <div><h2>Create schema</h2><p>Schemas group tables and other relations.</p></div>
+      <button type="button" class="icon-btn tiny" data-dialog-close><%- icon('x') %></button>
+    </div>
+    <div class="dialog-body">
+      <label class="field">
+        <span>Schema name</span>
+        <input type="text" name="name" placeholder="analytics" required autofocus>
+      </label>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" data-dialog-close>Cancel</button>
+      <button type="submit" class="btn btn-primary"><%- icon('plus') %> Create schema</button>
+    </div>
+  </form>
+</dialog>
+
+<%- include('partials/chrome-end') %>
