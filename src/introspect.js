@@ -264,10 +264,10 @@ export async function tableDetails(conn, database, schema, table) {
               pg_get_constraintdef(con.oid) AS definition,
               fn.nspname AS ref_schema,
               fc.relname AS ref_table,
-              (SELECT array_agg(a.attname ORDER BY k.ord)
+              (SELECT array_agg(a.attname::text ORDER BY k.ord)
                  FROM unnest(con.conkey) WITH ORDINALITY AS k(attnum, ord)
                  JOIN pg_attribute a ON a.attrelid = con.conrelid AND a.attnum = k.attnum) AS columns,
-              (SELECT array_agg(a.attname ORDER BY k.ord)
+              (SELECT array_agg(a.attname::text ORDER BY k.ord)
                  FROM unnest(con.confkey) WITH ORDINALITY AS k(attnum, ord)
                  JOIN pg_attribute a ON a.attrelid = con.confrelid AND a.attnum = k.attnum) AS ref_columns
          FROM pg_constraint con
