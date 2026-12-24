@@ -50,7 +50,7 @@ export function createApp(accounts) {
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
       'X-Frame-Options': 'DENY',
-      'Referrer-Policy': 'no-referrer',
+      'Referrer-Policy': 'same-origin',
       'Content-Security-Policy': "frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
     });
     if (!sameOrigin(req, config)) return res.status(403).send('Invalid request origin.');

@@ -64,7 +64,9 @@ test('account persistence and HTTP authorization / revocation', async t => {
   };
   assert.equal((await request('/db/prod')).status,302);
   assert.equal((await request('/api/tree?db=prod')).status,401);
-  assert.equal((await request('/login')).status,200);
+  const loginPage = await request('/login');
+  assert.equal(loginPage.status,200);
+  assert.equal(loginPage.headers.get('referrer-policy'),'same-origin');
   const admin = await signin('owner','owner-password-123');
   const panel = await request('/admin',{cookie:admin});
   assert.equal(panel.status,200);
