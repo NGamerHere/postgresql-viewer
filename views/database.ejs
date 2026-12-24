@@ -12,10 +12,10 @@
     </p>
   </div>
   <div class="page-actions">
-    <a href="/db/<%= enc(db) %>/sql" class="btn btn-secondary"><%- icon('terminal') %> SQL</a>
-    <a href="/db/<%= enc(db) %>/import" class="btn btn-secondary"><%- icon('upload') %> Import</a>
-    <a href="/db/<%= enc(db) %>/export" class="btn btn-secondary"><%- icon('download') %> Export</a>
-    <a href="/db/<%= enc(db) %>/new-table" class="btn btn-primary"><%- icon('plus') %> New table</a>
+    <% if (isAdmin && features.allowAdminSql) { %><a href="/db/<%= enc(db) %>/sql" class="btn btn-secondary"><%- icon('terminal') %> SQL</a><% } %>
+    <% if (isAdmin && features.allowAdminImport) { %><a href="/db/<%= enc(db) %>/import" class="btn btn-secondary"><%- icon('upload') %> Import</a><% } %>
+    <% if (isAdmin && features.allowAdminExport) { %><a href="/db/<%= enc(db) %>/export" class="btn btn-secondary"><%- icon('download') %> Export</a><% } %>
+    <% if (isAdmin) { %><a href="/db/<%= enc(db) %>/new-table" class="btn btn-primary"><%- icon('plus') %> New table</a><% } %>
   </div>
 </div>
 
@@ -51,9 +51,9 @@
     <h2>Schemas</h2>
     <p>Browse everything inside this database.</p>
   </div>
-  <button type="button" class="btn btn-ghost btn-sm" data-dialog-open="create-schema-dialog">
+  <% if (isAdmin) { %><button type="button" class="btn btn-ghost btn-sm" data-dialog-open="create-schema-dialog">
     <%- icon('plus') %> New schema
-  </button>
+  </button><% } %>
 </div>
 
 <% if (!groups.length) { %>
@@ -62,8 +62,8 @@
     <h3>This database is empty</h3>
     <p>Create your first table or run a SQL script to get started.</p>
     <div class="empty-actions">
-      <a href="/db/<%= enc(db) %>/new-table" class="btn btn-primary"><%- icon('plus') %> New table</a>
-      <a href="/db/<%= enc(db) %>/sql" class="btn btn-secondary"><%- icon('terminal') %> Open SQL editor</a>
+      <% if (isAdmin) { %><a href="/db/<%= enc(db) %>/new-table" class="btn btn-primary"><%- icon('plus') %> New table</a><% } %>
+      <% if (isAdmin && features.allowAdminSql) { %><a href="/db/<%= enc(db) %>/sql" class="btn btn-secondary"><%- icon('terminal') %> Open SQL editor</a><% } %>
     </div>
   </div>
 <% } %>
@@ -80,14 +80,14 @@
         </div>
       </div>
       <div class="row-actions">
-        <a href="/db/<%= enc(db) %>/new-table?schema=<%= enc(group.name) %>" class="btn btn-ghost btn-xs">
+        <% if (isAdmin) { %><a href="/db/<%= enc(db) %>/new-table?schema=<%= enc(group.name) %>" class="btn btn-ghost btn-xs">
           <%- icon('plus') %> Table
-        </a>
+        </a><% } %>
         <% if (group.name !== 'public') { %>
-          <form method="post" action="/db/<%= enc(db) %>/drop-schema" data-confirm="Drop schema &quot;<%= group.name %>&quot;? The schema must be empty." data-confirm-label="Drop schema">
+          <% if (isAdmin) { %><form method="post" action="/db/<%= enc(db) %>/drop-schema" data-confirm="Drop schema &quot;<%= group.name %>&quot;? The schema must be empty." data-confirm-label="Drop schema">
             <input type="hidden" name="name" value="<%= group.name %>">
             <button type="submit" class="icon-btn tiny danger" title="Drop schema"><%- icon('trash') %></button>
-          </form>
+          </form><% } %>
         <% } %>
       </div>
     </div>
@@ -95,7 +95,7 @@
     <% if (!items.length) { %>
       <div class="empty-state compact">
         <p>No relations in this schema yet.</p>
-        <a href="/db/<%= enc(db) %>/new-table?schema=<%= enc(group.name) %>" class="btn btn-ghost btn-xs"><%- icon('plus') %> Create a table</a>
+        <% if (isAdmin) { %><a href="/db/<%= enc(db) %>/new-table?schema=<%= enc(group.name) %>" class="btn btn-ghost btn-xs"><%- icon('plus') %> Create a table</a><% } %>
       </div>
     <% } else { %>
       <div class="table-wrap">
@@ -137,7 +137,7 @@
   </section>
 <% }); %>
 
-<section class="card danger-zone">
+<% if (isAdmin) { %><section class="card danger-zone">
   <div class="card-head">
     <div>
       <h2>Danger zone</h2>
@@ -149,15 +149,15 @@
       <strong>Drop database</strong>
       <span>Permanently delete <span class="mono"><%= db %></span> and everything inside it.</span>
     </div>
-    <form method="post" action="/databases/<%= enc(db) %>/drop" data-confirm="This permanently deletes the database &quot;<%= db %>&quot; and all of its data." data-confirm-label="Drop database" data-confirm-phrase="<%= db %>">
+    <% if (isAdmin) { %><form method="post" action="/databases/<%= enc(db) %>/drop" data-confirm="This permanently deletes the database &quot;<%= db %>&quot; and all of its data." data-confirm-label="Drop database" data-confirm-phrase="<%= db %>">
       <label class="check-inline"><input type="checkbox" name="force"> Force (terminate connections)</label>
       <button type="submit" class="btn btn-danger btn-sm"><%- icon('trash') %> Drop database</button>
-    </form>
+    </form><% } %>
   </div>
-</section>
+</section><% } %>
 
-<dialog class="dialog dialog-form" id="create-schema-dialog">
-  <form method="post" action="/db/<%= enc(db) %>/create-schema">
+<% if (isAdmin) { %><dialog class="dialog dialog-form" id="create-schema-dialog">
+  <% if (isAdmin) { %><form method="post" action="/db/<%= enc(db) %>/create-schema">
     <div class="dialog-head">
       <div class="dialog-icon accent"><%- icon('folder') %></div>
       <div><h2>Create schema</h2><p>Schemas group tables and other relations.</p></div>
@@ -173,7 +173,8 @@
       <button type="button" class="btn btn-ghost" data-dialog-close>Cancel</button>
       <button type="submit" class="btn btn-primary"><%- icon('plus') %> Create schema</button>
     </div>
-  </form>
-</dialog>
+  </form><% } %>
+</dialog><% } %>
 
 <%- include('partials/chrome-end') %>
+

@@ -20,7 +20,7 @@ const router = express.Router();
 
 function safeNext(value) {
   const target = String(value || '');
-  if (target.startsWith('/') && !target.startsWith('//')) return target;
+  if (target.startsWith('/') && !target.startsWith('//') && !target.includes('\\') && !/[\r\n]/.test(target)) return target;
   return '';
 }
 
@@ -56,7 +56,7 @@ function connectViewModel(req, overrides = {}) {
 }
 
 router.get('/', (req, res) => {
-  res.redirect(req.session.conn ? '/server' : '/connect');
+  res.redirect(req.session.conn ? '/server' : config.allowManualConnection ? '/connect' : '/admin');
 });
 
 router.get('/connect', (req, res) => {
@@ -80,6 +80,7 @@ router.post(
       await new Promise((resolve, reject) =>
         req.session.regenerate((err) => (err ? reject(err) : resolve()))
       );
+      req.session.identity = { username: req.account.username, revision: req.account.revision };
       req.session.conn = conn;
       if (previous) await closePoolsForConnection(previous).catch(() => {});
       flash(req, 'success', `Connected to ${info.host || conn.host}:${info.port || conn.port} as ${conn.user}`);
@@ -100,7 +101,7 @@ router.post(
     const conn = req.session.conn;
     if (conn) await closePoolsForConnection(conn).catch(() => {});
     req.session.destroy(() => {
-      res.redirect('/connect');
+      res.redirect('/login');
     });
   })
 );
@@ -135,7 +136,7 @@ router.get(
   '/databases',
   ah(async (req, res) => {
     const conn = req.session.conn;
-    const databases = await listDatabases(conn);
+    const databases = await listDatabases(conn, req.account.role === 'viewer' ? req.account.databases : null);
     const totalSize = databases.reduce((sum, db) => sum + (db.size_bytes || 0), 0);
     res.render('databases', {
       title: 'Databases',
@@ -223,3 +224,4 @@ router.get('/db/:db/sql', (req, res) => {
 });
 
 export default router;
+

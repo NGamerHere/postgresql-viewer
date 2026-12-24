@@ -1,8 +1,9 @@
 <nav class="tabs" aria-label="Table sections">
-  <% tabs.filter(function (tab) { return !tab.hidden; }).forEach(function (tab) { %>
+  <% tabs.filter(function (tab) { return !tab.hidden && (isAdmin || ['browse','structure'].includes(tab.key)) && (tab.key !== 'sql' || features.allowAdminSql) && (tab.key !== 'import' || features.allowAdminImport) && (tab.key !== 'export' || features.allowAdminExport); }).forEach(function (tab) { %>
     <% var active = currentPath.replace(/\/$/, '').split('/').pop() === tab.key; %>
     <a href="<%= tab.href %>" class="tab <%= active ? 'active' : '' %>">
       <%- icon(tab.icon) %><span><%= tab.label %></span>
     </a>
   <% }); %>
 </nav>
+

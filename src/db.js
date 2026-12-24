@@ -1,5 +1,6 @@
 import pg from 'pg';
 import crypto from 'node:crypto';
+import { config } from './config.js';
 
 const { Pool, Client } = pg;
 
@@ -7,7 +8,7 @@ const pools = new Map();
 
 function connectionKey(conn) {
   const password = crypto.createHash('sha256').update(String(conn.password || '')).digest('hex').slice(0, 16);
-  return [conn.host, conn.port, conn.user, password, conn.ssl ? 'ssl' : 'plain'].join('|');
+  return JSON.stringify([conn.host, conn.port, conn.user, password, Boolean(conn.ssl), Boolean(conn.readOnly)]);
 }
 
 export function makePool(conn, database) {
@@ -17,12 +18,13 @@ export function makePool(conn, database) {
     user: conn.user,
     password: conn.password || undefined,
     database,
-    ssl: conn.ssl ? { rejectUnauthorized: false } : false,
-    max: 6,
+    ssl: conn.ssl ? { rejectUnauthorized: config.sslVerify } : false,
+    max: config.poolSize,
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 10_000,
     application_name: 'Postgres Studio',
-    statement_timeout: 120_000,
+    statement_timeout: config.statementTimeout,
+    options: conn.readOnly ? "-c default_transaction_read_only=on" : undefined,
   });
 }
 
@@ -31,6 +33,12 @@ export function getPool(conn, database) {
   const key = `${connectionKey(conn)}||${database}`;
   let entry = pools.get(key);
   if (!entry || entry.pool.ended) {
+    if (pools.size >= config.maxPools) {
+      const idle = [...pools.entries()].find(([, e]) => e.pool.totalCount === e.pool.idleCount && e.pool.waitingCount === 0);
+      if (!idle) throw new Error('Connection pool limit reached. Try again later.');
+      pools.delete(idle[0]);
+      void idle[1].pool.end().catch(() => {});
+    }
     const pool = makePool(conn, database);
     pool.on('error', (err) => {
       console.error(`[pg] idle client error on "${database}": ${err.message}`);
@@ -76,7 +84,7 @@ export async function testConnection(conn) {
     user: conn.user,
     password: conn.password || undefined,
     database: conn.database || 'postgres',
-    ssl: conn.ssl ? { rejectUnauthorized: false } : false,
+    ssl: conn.ssl ? { rejectUnauthorized: config.sslVerify } : false,
     connectionTimeoutMillis: 10_000,
     application_name: 'Postgres Studio',
   });
@@ -117,7 +125,7 @@ export async function runSql(conn, database, sql) {
       })),
     };
   } finally {
-    client.release();
+    client.release(true);
   }
 }
 
@@ -182,3 +190,4 @@ export function toCsv(columns, rows) {
   }
   return lines.join('\n');
 }
+

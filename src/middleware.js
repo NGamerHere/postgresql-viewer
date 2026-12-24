@@ -13,7 +13,7 @@ import { kindIcon, kindLabel } from './introspect.js';
 
 export function attachLocals(req, res, next) {
   res.locals.appName = config.appName;
-  res.locals.version = '1.0.0';
+  res.locals.version = '1.1.0';
   res.locals.flash = req.session.flash || null;
   if (req.session.flash) delete req.session.flash;
   res.locals.conn = req.session.conn || null;
@@ -56,7 +56,7 @@ export function attachLocals(req, res, next) {
 export function requireConnection(req, res, next) {
   if (!req.session.conn) {
     const target = encodeURIComponent(req.originalUrl);
-    return res.redirect(`/connect?next=${target}`);
+    return res.redirect(config.allowManualConnection ? `/connect?next=${target}` : '/admin');
   }
   next();
 }
@@ -68,3 +68,4 @@ export function flash(req, type, message) {
 export function isAjax(req) {
   return req.path.startsWith('/api') || req.get('accept')?.includes('application/json');
 }
+

@@ -7,9 +7,11 @@
   <meta name="description" content="A modern web interface for PostgreSQL database management.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/css/access.css">
   <script>
     (function () {
       try {
+        localStorage.removeItem('ps.sql.history');
         var theme = localStorage.getItem('ps.theme');
         if (theme !== 'light' && theme !== 'dark') {
           theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
@@ -19,5 +21,6 @@
     })();
   </script>
 </head>
-<body data-page="<%= page || '' %>" data-db="<%= typeof db !== 'undefined' && db ? db : '' %>" data-schema="<%= typeof schema !== 'undefined' && schema ? schema : '' %>" data-table="<%= typeof table !== 'undefined' && table ? table : '' %>">
+<body data-role="<%= account?.role || '' %>" data-sql-enabled="<%= isAdmin && features.allowAdminSql %>" data-import-enabled="<%= isAdmin && features.allowAdminImport %>" data-export-enabled="<%= isAdmin && features.allowAdminExport %>" data-page="<%= page || '' %>" data-db="<%= typeof db !== 'undefined' && db ? db : '' %>" data-schema="<%= typeof schema !== 'undefined' && schema ? schema : '' %>" data-table="<%= typeof table !== 'undefined' && table ? table : '' %>">
 <div class="app-shell">
+

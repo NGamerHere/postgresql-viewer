@@ -356,15 +356,15 @@
   function staticActions() {
     const db = tree.db;
     const actions = [
-      { group: 'Go to', title: 'Server overview', sub: 'Version, databases and activity', href: '/server', icon: 'server' },
+      ...(document.body.dataset.role === 'admin' ? [{ group: 'Go to', title: 'Server overview', sub: 'Version, databases and activity', href: '/server', icon: 'server' }] : []),
       { group: 'Go to', title: 'Databases', sub: 'All databases on this server', href: '/databases', icon: 'database' },
     ];
     if (db) {
       actions.push(
-        { group: 'Go to', title: 'SQL editor', sub: `Run queries on ${db}`, href: `/db/${encodeURIComponent(db)}/sql`, icon: 'terminal' },
-        { group: 'Actions', title: 'New table', sub: `Create a table in ${db}`, href: `/db/${encodeURIComponent(db)}/new-table`, icon: 'plus' },
-        { group: 'Actions', title: 'Import SQL', sub: `Run a script against ${db}`, href: `/db/${encodeURIComponent(db)}/import`, icon: 'upload' },
-        { group: 'Actions', title: 'Export database', sub: `Dump ${db} as SQL`, href: `/db/${encodeURIComponent(db)}/export`, icon: 'download' },
+        ...(document.body.dataset.sqlEnabled === 'true' ? [{ group: 'Go to', title: 'SQL editor', sub: `Run queries on ${db}`, href: `/db/${encodeURIComponent(db)}/sql`, icon: 'terminal' }] : []),
+        ...(document.body.dataset.role === 'admin' ? [{ group: 'Actions', title: 'New table', sub: `Create a table in ${db}`, href: `/db/${encodeURIComponent(db)}/new-table`, icon: 'plus' }] : []),
+        ...(document.body.dataset.importEnabled === 'true' ? [{ group: 'Actions', title: 'Import SQL', sub: `Run a script against ${db}`, href: `/db/${encodeURIComponent(db)}/import`, icon: 'upload' }] : []),
+        ...(document.body.dataset.exportEnabled === 'true' ? [{ group: 'Actions', title: 'Export database', sub: `Dump ${db} as SQL`, href: `/db/${encodeURIComponent(db)}/export`, icon: 'download' }] : []),
       );
     }
     if (tree.table) {
@@ -666,3 +666,4 @@
   if (treeEl) loadTree(false);
   window.ps = { icon, el, formatCount, loadTree, openPalette, closePalette, formatBytes };
 })();
+

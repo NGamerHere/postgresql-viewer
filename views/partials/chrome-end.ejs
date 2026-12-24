@@ -4,7 +4,7 @@
     <span class="page-foot-links">
       <a href="/server">Server</a>
       <a href="/databases">Databases</a>
-      <% if (db) { %><a href="/db/<%= enc(db) %>/sql">SQL</a><% } %>
+      <% if (db && isAdmin && features.allowAdminSql) { %><a href="/db/<%= enc(db) %>/sql">SQL</a><% } %>
     </span>
   </footer>
 </div>
@@ -45,3 +45,4 @@
 <% } %>
 </body>
 </html>
+

@@ -108,18 +108,11 @@
   updateStatus();
 
   /* ------------------------- history ------------------------- */
-  function readHistory() {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (e) {
-      return [];
-    }
-  }
-
-  function writeHistory(items) {
-    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(items.slice(0, 30))); } catch (e) {}
-  }
+  // SQL can contain secrets and customer data; do not persist it across accounts.
+  let queryHistory = [];
+  try { localStorage.removeItem(HISTORY_KEY); } catch {}
+  function readHistory() { return queryHistory; }
+  function writeHistory(items) { queryHistory = items.slice(0, 30); }
 
   function relativeTime(timestamp) {
     const seconds = Math.max(0, Math.floor((Date.now() - Number(timestamp)) / 1000));
@@ -491,3 +484,4 @@
   editor.setSelectionRange(editor.value.length, editor.value.length);
   updateStatus();
 })();
+

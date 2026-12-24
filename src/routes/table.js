@@ -4,6 +4,7 @@ import { config } from '../config.js';
 import { query, runSql, withTransaction, ident, qualified } from '../db.js';
 import {
   browseTable,
+  viewerCanReadRelation,
   deleteRow,
   getRow,
   insertRow,
@@ -55,6 +56,8 @@ const loadTable = ah(async (req, res, next) => {
   const db = req.params.db;
   const table = req.params.table;
   const schema = await resolveSchema(conn, db, table, req.query.schema);
+  if (req.account.role === 'viewer' && (typeof schema !== 'string' || schema.startsWith('pg_') || schema === 'information_schema')) return res.sendStatus(403);
+  if (conn.readOnly && !await viewerCanReadRelation(conn, db, schema, table)) return res.sendStatus(403);
   const details = await tableDetails(conn, db, schema, table);
   const base = `/db/${encodeURIComponent(db)}/t/${encodeURIComponent(table)}`;
   req.ctx = {
@@ -67,7 +70,7 @@ const loadTable = ah(async (req, res, next) => {
     title: table,
     tabs: null,
   };
-  req.ctx.tabs = tabList(req.ctx);
+  req.ctx.tabs = tabList(req.ctx).filter(tab => req.account.role === "admin" || ["browse", "structure"].includes(tab.key));
   res.locals.schema = schema;
   res.locals.table = table;
   res.locals.db = db;
@@ -540,3 +543,4 @@ router.post(
 );
 
 export default router;
+

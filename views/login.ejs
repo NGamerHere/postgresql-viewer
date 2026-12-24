@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · Postgres Studio</title><link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/css/access.css"><link rel="icon" href="/favicon.svg"></head>
+<body class="access-login">
+  <main class="access-login-card card">
+    <div class="access-brand"><span class="brand-logo"><%- icon('database') %></span><strong>Postgres Studio</strong></div>
+    <h1>Welcome back</h1><p class="page-sub">Sign in to your authorized database workspace.</p>
+    <% if (error) { %><p class="alert alert-error" role="alert"><%= error %></p><% } %>
+    <form method="post" action="/login" class="form-stack">
+      <label class="field"><span>Username</span><input name="username" autocomplete="username" required maxlength="64" autofocus></label>
+      <label class="field"><span>Password</span><input type="password" name="password" autocomplete="current-password" required maxlength="256"></label>
+      <button class="btn btn-primary" type="submit">Sign in <%- icon('arrow-right') %></button>
+    </form>
+    <p class="page-sub">Accounts are provisioned by your administrator. No public registration.</p>
+  </main>
+</body></html>
