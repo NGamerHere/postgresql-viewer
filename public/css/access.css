@@ -1,0 +1,18 @@
+.access-login{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at top,#172c40,transparent 65%),#0c131e}
+.access-login-card{width:min(100%,420px);padding:32px;display:grid;gap:18px}
+.access-login-card h1{margin:0;font-size:2rem;letter-spacing:-.04em}
+.access-brand{display:flex;align-items:center;gap:12px;font-size:1.15rem;margin-bottom:8px}
+.access-login-card .form-stack{gap:16px}
+.access-login-card .btn{justify-content:center;min-height:44px}
+.access-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.access-card{padding:20px;margin-bottom:16px}
+.access-card .card-head{padding:0 0 16px}
+.access-user{padding:16px 0;border-top:1px solid var(--border,#334155)}
+.access-user-heading{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.access-user .form-stack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+.access-settings{display:grid;grid-template-columns:1fr auto;gap:14px;margin:8px 0}
+.access-settings dd{margin:0;text-align:right;font-weight:600}
+.access-settings dt{opacity:.75}
+.access-identity{padding:12px;display:grid;gap:8px;border-top:1px solid var(--border,#334155)}
+.access-identity form{margin:0}
+@media(max-width:720px){.access-grid,.access-user .form-stack{grid-template-columns:1fr}.access-login-card{padding:22px}}

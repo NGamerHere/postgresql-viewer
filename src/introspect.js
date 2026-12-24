@@ -30,7 +30,7 @@ export function kindIcon(kind) {
   );
 }
 
-export async function listDatabases(conn) {
+export async function listDatabases(conn, allowed = null) {
   const { rows } = await query(
     conn,
     conn.database || 'postgres',
@@ -44,7 +44,8 @@ export async function listDatabases(conn) {
             d.datallowconn AS allow_conn,
             obj_description(d.oid, 'pg_database') AS comment
        FROM pg_database d
-      ORDER BY d.datname`
+      WHERE ($1::text[] IS NULL OR d.datname::text = ANY($1::text[]))
+      ORDER BY d.datname`, [allowed]
   );
   return rows.map((row) => ({ ...row, size_bytes: Number(row.size_bytes) }));
 }
@@ -122,6 +123,7 @@ export async function listSchemas(conn, database) {
             obj_description(n.oid, 'pg_namespace') AS comment
        FROM pg_namespace n
       WHERE ${SYSTEM_SCHEMA_FILTER}
+        ${conn.readOnly ? "AND has_schema_privilege(n.oid, 'USAGE')" : ''}
       ORDER BY n.nspname`
   );
   return rows;
@@ -147,6 +149,7 @@ export async function listRelations(conn, database, schema = null) {
        JOIN pg_namespace n ON n.oid = c.relnamespace
       WHERE ${SYSTEM_SCHEMA_FILTER}
         AND c.relkind IN ${RELATION_KINDS}${schemaClause}
+        ${conn.readOnly ? "AND c.relkind <> 'S' AND has_schema_privilege(n.oid, 'USAGE') AND has_table_privilege(c.oid, 'SELECT')" : ''}
       ORDER BY n.nspname, c.relname`,
     params
   );
@@ -169,6 +172,7 @@ export async function resolveSchema(conn, database, table, schemaParam) {
       WHERE c.relname = $1
         AND ${SYSTEM_SCHEMA_FILTER}
         AND c.relkind IN ${RELATION_KINDS}
+        ${conn.readOnly ? "AND c.relkind <> 'S' AND has_schema_privilege(n.oid, 'USAGE') AND has_table_privilege(c.oid, 'SELECT')" : ''}
       ORDER BY (n.nspname = 'public') DESC, n.nspname
       LIMIT 1`,
     [table]
@@ -373,7 +377,7 @@ function normalizeFilters(rawColumns, rawOps, rawValues) {
     const column = String(columns[i] || '').trim();
     const op = String(ops[i] || 'eq');
     const value = values[i] === undefined ? '' : String(values[i]);
-    if (!column || !OPERATORS[op]) continue;
+    if (!column || !Object.hasOwn(OPERATORS, op)) continue;
     if (op !== 'null' && op !== 'notnull' && value === '') continue;
     filters.push({ column, op, value });
   }
@@ -588,4 +592,16 @@ export async function insertRow(conn, database, schema, table, details, values) 
     params
   );
   return rows[0] || {};
+}
+
+
+export async function viewerCanReadRelation(conn, database, schema, table) {
+  const { rows } = await query(conn, database,
+    `SELECT EXISTS (
+      SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = $1 AND c.relname = $2
+      AND c.relkind IN ('r','p','v','m','f')
+      AND has_schema_privilege(n.oid, 'USAGE') AND has_table_privilege(c.oid, 'SELECT')
+    ) AS allowed`, [schema, table]);
+  return rows[0]?.allowed === true;
 }

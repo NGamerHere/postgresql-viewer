@@ -1,0 +1,53 @@
+<%- include('partials/chrome-start') %>
+<div class="page-head"><div><span class="eyebrow">Administration</span><h1>Access management</h1><p class="page-sub">Manage who can browse each database. Changes revoke existing sessions immediately.</p></div></div>
+<% if (error) { %><p class="alert alert-error" role="alert"><%= error %></p><% } %>
+<% if (!viewerConfigured) { %><div class="alert alert-error">Viewer connection not configured. Set PGVIEWER_USER and PGVIEWER_PASSWORD before granting access.</div><% } %>
+<div class="stat-grid stat-grid-3">
+  <div class="stat-card"><span class="stat-label">Accounts</span><strong class="stat-value"><%= users.length %></strong></div>
+  <div class="stat-card"><span class="stat-label">Active viewers</span><strong class="stat-value"><%= users.filter(u => u.role === 'viewer' && u.enabled).length %></strong></div>
+  <div class="stat-card"><span class="stat-label">Disabled accounts</span><strong class="stat-value"><%= users.filter(u => !u.enabled).length %></strong></div>
+</div>
+<div class="access-grid">
+  <section class="card access-card">
+    <div class="card-head"><div><h2>Create viewer</h2><p>Give a teammate read-only access to named databases.</p></div></div>
+    <form method="post" action="/admin/users" class="form-stack">
+      <label class="field"><span>Username</span><input name="username" required minlength="3" maxlength="64" autocomplete="off"></label>
+      <label class="field"><span>Initial password</span><input type="password" name="password" minlength="12" maxlength="256" autocomplete="new-password" required></label>
+      <label class="field"><span>Allowed databases (one per line)</span><textarea name="databases" rows="4" placeholder="app_stage&#10;analytics"></textarea></label>
+      <button type="submit" class="btn btn-primary">Create viewer</button>
+    </form>
+  </section>
+  <section class="card access-card">
+    <div class="card-head"><div><h2>Runtime configuration</h2><p>Set these deployment policies via environment variables.</p></div></div>
+    <dl class="access-settings">
+      <dt>Session timeout</dt><dd><%= settings.sessionMinutes %> min</dd>
+      <dt>Statement timeout</dt><dd><%= settings.statementTimeout %> ms</dd>
+      <dt>Manual connections</dt><dd><%= settings.manual ? 'Enabled' : 'Disabled' %></dd>
+      <dt>Admin SQL / Import / Export</dt><dd><%= [settings.sql, settings.import, settings.export].map(v => v ? 'On' : 'Off').join(' / ') %></dd>
+      <dt>TLS certificate validation</dt><dd><%= settings.tls ? 'Enabled' : 'Disabled' %></dd>
+      <dt>Dedicated viewer role</dt><dd><%= viewerConfigured ? 'Configured' : 'Missing' %></dd>
+    </dl>
+  </section>
+</div>
+<section class="card access-card">
+  <div class="card-head"><div><h2>User directory</h2><p>Grant or revoke database access, disable accounts, or reset passwords.</p></div></div>
+  <% users.forEach(u => { %>
+    <div class="access-user">
+      <div class="access-user-heading"><strong><%= u.username %></strong><span class="badge <%= u.enabled ? 'badge-green' : 'badge-muted' %>"><%= u.enabled ? 'Active' : 'Disabled' %></span><span class="badge badge-mono"><%= u.role %></span></div>
+      <% if (u.role === 'admin') { %><p class="page-sub">Owner · unrestricted administrative access.</p><% } else { %>
+      <form method="post" action="/admin/users/<%= enc(u.username) %>" class="form-stack">
+        <label class="field"><span>Allowed databases</span><textarea name="databases" rows="3"><%= u.databases.join('\n') %></textarea></label>
+        <label class="field"><span>Reset password (leave empty to retain)</span><input type="password" name="password" minlength="12" maxlength="256" autocomplete="new-password"></label>
+        <label class="check-inline"><input type="checkbox" name="enabled" <%= u.enabled ? 'checked' : '' %>> Account enabled</label>
+        <button class="btn btn-secondary" type="submit">Save access</button>
+      </form>
+      <% } %>
+    </div>
+  <% }); %>
+</section>
+<section class="card access-card">
+  <div class="card-head"><div><h2>Audit trail</h2><p>Latest 200 recorded events. Query text and credentials are not logged.</p></div></div>
+  <div class="table-wrap"><table class="data-table"><thead><tr><th>Time (UTC)</th><th>Actor</th><th>Action</th><th>Target</th><th>Status</th></tr></thead>
+    <tbody><% events.forEach(event => { %><tr><td><%= event.time %></td><td><%= event.actor %></td><td><%= event.action %></td><td><%= event.target %></td><td><%= event.status %></td></tr><% }); %></tbody></table></div>
+</section>
+<%- include('partials/chrome-end') %>

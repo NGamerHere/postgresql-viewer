@@ -7,7 +7,7 @@ const router = express.Router();
 router.get(
   '/databases',
   ah(async (req, res) => {
-    const databases = await listDatabases(req.session.conn);
+    const databases = await listDatabases(req.session.conn, req.account.role === 'viewer' ? req.account.databases : null);
     res.set('Cache-Control', 'no-store');
     res.json({
       ok: true,
@@ -28,7 +28,7 @@ router.get(
     const db = String(req.query.db || '');
     res.set('Cache-Control', 'no-store');
     if (!db) {
-      const databases = await listDatabases(conn);
+      const databases = await listDatabases(conn, req.account.role === 'viewer' ? req.account.databases : null);
       return res.json({
         ok: true,
         scope: 'server',
@@ -75,3 +75,4 @@ router.get(
 );
 
 export default router;
+

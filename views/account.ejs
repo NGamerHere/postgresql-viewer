@@ -1,0 +1,12 @@
+<%- include('partials/chrome-start') %>
+<div class="page-head"><div><span class="eyebrow">Account</span><h1>My account</h1><p class="page-sub"><%= account.username %> · <%= account.role %></p></div></div>
+<section class="card access-card">
+  <div class="card-head"><div><h2>Change password</h2><p>Changing your password signs you out of all sessions.</p></div></div>
+  <% if (error) { %><p class="alert alert-error" role="alert"><%= error %></p><% } %>
+  <form method="post" action="/account/password" class="form-stack">
+    <label class="field"><span>Current password</span><input type="password" name="currentPassword" autocomplete="current-password" required></label>
+    <label class="field"><span>New password (12+ characters)</span><input type="password" name="password" autocomplete="new-password" minlength="12" maxlength="256" required></label>
+    <button class="btn btn-primary" type="submit">Update password</button>
+  </form>
+</section>
+<%- include('partials/chrome-end') %>

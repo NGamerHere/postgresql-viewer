@@ -37,10 +37,11 @@
       <span>Search tables, pages…</span>
       <kbd><span class="mac-key">⌘</span><span class="pc-key">Ctrl</span> K</kbd>
     </button>
-    <% if (db) { %>
+    <% if (db && isAdmin && features.allowAdminSql) { %>
       <a href="/db/<%= enc(db) %>/sql" class="btn btn-primary btn-sm new-query-btn">
         <%- icon('terminal') %><span>New query</span>
       </a>
     <% } %>
   </div>
 </header>
+

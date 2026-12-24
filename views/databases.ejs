@@ -4,13 +4,13 @@
   <div class="page-head-copy">
     <span class="eyebrow">Server</span>
     <h1>Databases</h1>
-    <p class="page-sub">Every database on <span class="mono"><%= conn.host %>:<%= conn.port %></span></p>
+    <p class="page-sub"><%= isAdmin ? "Every database on" : "Databases assigned to your account on" %> <span class="mono"><%= conn.host %>:<%= conn.port %></span></p>
   </div>
   <div class="page-actions">
     <a href="/server" class="btn btn-ghost"><%- icon('server') %> Overview</a>
-    <button type="button" class="btn btn-primary" data-dialog-open="create-db-dialog">
+    <% if (isAdmin) { %><button type="button" class="btn btn-primary" data-dialog-open="create-db-dialog">
       <%- icon('plus') %> New database
-    </button>
+    </button><% } %>
   </div>
 </div>
 
@@ -25,7 +25,7 @@
     <span class="stat-icon cyan"><%- icon('download') %></span>
     <span class="stat-label">Total size</span>
     <strong class="stat-value"><%= formatBytes(totalSize) %></strong>
-    <span class="stat-foot">across all databases</span>
+    <span class="stat-foot">across displayed databases</span>
   </div>
   <div class="stat-card">
     <span class="stat-icon green"><%- icon('activity') %></span>
@@ -37,7 +37,7 @@
 
 <section class="card">
   <div class="card-head">
-    <div><h2>All databases</h2><p>Open a database to browse its schemas and tables.</p></div>
+    <div><h2><%= isAdmin ? "All databases" : "Your databases" %></h2><p>Open a database to browse its schemas and tables.</p></div>
     <label class="inline-filter">
       <%- icon('search') %>
       <input type="search" placeholder="Filter databases…" data-table-filter="databases-table">
@@ -73,9 +73,9 @@
               <div class="row-actions">
                 <a href="/db/<%= enc(database.name) %>" class="btn btn-ghost btn-xs">Open <%- icon('arrow-right') %></a>
                 <% if (!database.is_template && database.name !== (conn.database || 'postgres')) { %>
-                  <form method="post" action="/databases/<%= enc(database.name) %>/drop" data-confirm="Drop database &quot;<%= database.name %>&quot;? All data will be permanently deleted." data-confirm-label="Drop database">
+                  <% if (isAdmin) { %><form method="post" action="/databases/<%= enc(database.name) %>/drop" data-confirm="Drop database &quot;<%= database.name %>&quot;? All data will be permanently deleted." data-confirm-label="Drop database">
                     <button type="submit" class="icon-btn tiny danger" title="Drop database"><%- icon('trash') %></button>
-                  </form>
+                  </form><% } %>
                 <% } %>
               </div>
             </td>
@@ -86,8 +86,8 @@
   </div>
 </section>
 
-<dialog class="dialog dialog-form" id="create-db-dialog">
-  <form method="post" action="/databases/create">
+<% if (isAdmin) { %><dialog class="dialog dialog-form" id="create-db-dialog">
+  <% if (isAdmin) { %><form method="post" action="/databases/create">
     <div class="dialog-head">
       <div class="dialog-icon accent"><%- icon('database') %></div>
       <div><h2>Create database</h2><p>Add a new database to this server.</p></div>
@@ -113,7 +113,8 @@
       <button type="button" class="btn btn-ghost" data-dialog-close>Cancel</button>
       <button type="submit" class="btn btn-primary"><%- icon('plus') %> Create database</button>
     </div>
-  </form>
-</dialog>
+  </form><% } %>
+</dialog><% } %>
 
 <%- include('partials/chrome-end') %>
+

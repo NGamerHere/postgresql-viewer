@@ -24,7 +24,7 @@
       <strong><%= conn ? conn.user : 'Not connected' %></strong>
       <span><%= conn ? `${conn.host}:${conn.port}` : 'Choose a server' %></span>
     </div>
-    <% if (conn) { %>
+    <% if (conn && isAdmin && features.allowManualConnection) { %>
       <form method="post" action="/disconnect" data-confirm="Disconnect from this PostgreSQL server?">
         <button type="submit" class="icon-btn subtle" title="Disconnect">
           <%- icon('disconnect') %>
@@ -34,13 +34,13 @@
   </div>
 
   <nav class="side-nav">
-    <a href="/server" class="nav-item <%= page === 'server' ? 'active' : '' %>">
+    <% if (isAdmin && conn) { %><a href="/server" class="nav-item <%= page === 'server' ? 'active' : '' %>">
       <%- icon('server') %><span>Server overview</span>
-    </a>
+    </a><% } %>
     <a href="/databases" class="nav-item <%= page === 'databases' ? 'active' : '' %>">
       <%- icon('database') %><span>Databases</span>
     </a>
-    <% if (db) { %>
+    <% if (db && isAdmin && features.allowAdminSql) { %>
       <a href="/db/<%= enc(db) %>/sql" class="nav-item <%= page === 'sql' ? 'active' : '' %>">
         <%- icon('terminal') %><span>SQL editor</span>
       </a>
@@ -72,6 +72,14 @@
     </div>
   </div>
 
+  <div class="access-identity">
+    <% if (account) { %><strong><%= account.username %> · <%= account.role %></strong>
+    <% if (isAdmin) { %><a class="nav-item" href="/admin"><%- icon('settings') %> Access management</a>
+      <% if (features.allowManualConnection) { %><a class="nav-item" href="/connect">Connect to server</a><% } %>
+    <% } %>
+    <a class="nav-item" href="/account">My account</a>
+    <form method="post" action="/logout"><button class="btn btn-secondary btn-sm" type="submit">Sign out</button></form><% } %>
+  </div>
   <div class="sidebar-foot">
     <div class="theme-switch" role="group" aria-label="Color theme">
       <button type="button" data-theme-opt="light"><%- icon('sun') %><span>Light</span></button>
@@ -83,3 +91,4 @@
   </div>
 </aside>
 <div class="sidebar-backdrop" data-sidebar-close aria-hidden="true"></div>
+

@@ -17,7 +17,7 @@
   <div class="page-actions">
     <% if (details.relation.kind === 'r' || details.relation.kind === 'p') { %>
       <a href="<%= base %>/browse?schema=<%= enc(schema) %>" class="btn btn-secondary"><%- icon('rows') %> Browse data</a>
-      <a href="<%= base %>/insert?schema=<%= enc(schema) %>" class="btn btn-primary"><%- icon('plus') %> Insert row</a>
+      <% if (isAdmin) { %><a href="<%= base %>/insert?schema=<%= enc(schema) %>" class="btn btn-primary"><%- icon('plus') %> Insert row</a><% } %>
     <% } %>
   </div>
 </div>
@@ -91,10 +91,10 @@
                 <% } else { %><span class="muted-cell">—</span><% } %>
               </td>
               <td class="actions-col">
-                <form method="post" action="<%= base %>/drop-column" data-confirm="Drop column &quot;<%= column.name %>&quot;? Its data will be lost." data-confirm-label="Drop column">
+                <% if (isAdmin) { %><form method="post" action="<%= base %>/drop-column" data-confirm="Drop column &quot;<%= column.name %>&quot;? Its data will be lost." data-confirm-label="Drop column">
                   <input type="hidden" name="column" value="<%= column.name %>">
                   <button type="submit" class="icon-btn tiny danger" title="Drop column"><%- icon('trash') %></button>
-                </form>
+                </form><% } %>
               </td>
             </tr>
           <% }); %>
@@ -104,10 +104,10 @@
   </section>
 <% } %>
 
-<div class="split-grid">
+<% if (isAdmin) { %><div class="split-grid">
   <section class="card">
     <div class="card-head"><div><h2>Add column</h2><p>Extend this table with a new field.</p></div></div>
-    <form method="post" action="<%= base %>/add-column" class="form-stack">
+    <% if (isAdmin) { %><form method="post" action="<%= base %>/add-column" class="form-stack">
       <div class="field-row">
         <label class="field grow"><span>Column name</span><input type="text" name="name" placeholder="new_column" required></label>
         <label class="field"><span>Type</span><input type="text" name="type" list="pg-column-types" placeholder="text" required></label>
@@ -119,12 +119,12 @@
       <div class="form-actions">
         <button type="submit" class="btn btn-primary btn-sm"><%- icon('plus') %> Add column</button>
       </div>
-    </form>
+    </form><% } %>
   </section>
 
   <section class="card">
     <div class="card-head"><div><h2>Create index</h2><p>Speed up lookups on selected columns.</p></div></div>
-    <form method="post" action="<%= base %>/create-index" class="form-stack">
+    <% if (isAdmin) { %><form method="post" action="<%= base %>/create-index" class="form-stack">
       <div class="field-row">
         <label class="field grow"><span>Index name <span class="field-hint">optional</span></span><input type="text" name="name" placeholder="<%= table %>_<%= details.columns[0] ? details.columns[0].name : 'col' %>_idx"></label>
         <label class="field">
@@ -152,9 +152,9 @@
         <span class="spacer"></span>
         <button type="submit" class="btn btn-primary btn-sm"><%- icon('plus') %> Create index</button>
       </div>
-    </form>
+    </form><% } %>
   </section>
-</div>
+</div><% } %>
 
 <section class="card">
   <div class="card-head"><div><h2>Indexes</h2><p>Indexes and key definitions on this table.</p></div></div>
@@ -180,10 +180,10 @@
               <td class="query-cell mono"><details><summary>Show SQL</summary><pre class="code-block"><%= index.definition %></pre></details></td>
               <td class="actions-col">
                 <% if (!index.constraint_name) { %>
-                  <form method="post" action="<%= base %>/drop-index" data-confirm="Drop index &quot;<%= index.name %>&quot;?" data-confirm-label="Drop index">
+                  <% if (isAdmin) { %><form method="post" action="<%= base %>/drop-index" data-confirm="Drop index &quot;<%= index.name %>&quot;?" data-confirm-label="Drop index">
                     <input type="hidden" name="index" value="<%= index.name %>">
                     <button type="submit" class="icon-btn tiny danger" title="Drop index"><%- icon('trash') %></button>
-                  </form>
+                  </form><% } %>
                 <% } %>
               </td>
             </tr>
@@ -280,3 +280,4 @@
 </datalist>
 
 <%- include('partials/chrome-end') %>
+
